@@ -21,7 +21,7 @@ As of 2026-12-14. Last app commit on `main`: 2026-11-15.
 ## Constraints
 - Public repo. `main` has no branch protection or ruleset yet.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 17 SQL files in `drizzle/`; `0003` and `0008` are used twice; 5 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0014`).
+- Matt applies migrations by hand. 18 SQL files in `drizzle/`; `0003` and `0008` are used twice; 6 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0015`).
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.
 - The Sleeper and ESPN adapter checks need live network access; cloud sessions cannot run them.
 - Resend email needs `RESEND_API_KEY` in Vercel. Without `RESEND_FROM_EMAIL` it falls back to Resend's sandbox sender, which cannot reach arbitrary recipients.
