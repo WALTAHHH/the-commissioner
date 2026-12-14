@@ -456,7 +456,7 @@ export async function upsertSeasonRecap(
 /**
  * Fetch all history for a league, grouped by season, most recent first.
  * Read path is authorize()-gated exactly like getPolls; pages render via
- * src/lib/history instead (the stub denies every action repo-wide).
+ * src/lib/history instead (a pattern from when authorize() denied everything).
  */
 export async function getLeagueHistory(
   leagueId: string,

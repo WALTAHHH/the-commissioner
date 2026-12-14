@@ -102,9 +102,10 @@ async function requireUser() {
  * rule src/lib/dashboard.loadLeagueContext and the announcements/integrations
  * actions use. The prize-definition WRITE actions gate on this rather than
  * `authorize()` because they were written while that helper was a deny-all
- * stub. `authorize()` now has a Phase 1 table (decision 008) that gives the
- * same commissioner-only answer; these calls can move back to it like the
- * obligation actions.
+ * stub. `authorize()` now has a Phase 1 table (decision 008) that also allows
+ * only the commissioner (it additionally accepts an active membership with
+ * role `commissioner`); these calls can move back to it like the obligation
+ * actions.
  */
 async function requireCommissioner(
   userId: string,

@@ -9,8 +9,7 @@
  * contract the permission-model workstream will honour, and the pages call it
  * directly. The action-layer *read* functions (`getPolls`, `getDecisions`,
  * `getDisputes`) stay exported for the same reason the finance ones do; this
- * layer exists so the pages render real data today instead of an
- * authorization error.
+ * layer is what the pages render from.
  *
  * Column names are the raw database names (`league_id`, `closes_at`) —
  * PostgREST has no ORM translation. Row shapes live in `src/db/rows.ts` and

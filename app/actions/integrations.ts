@@ -7,7 +7,7 @@
  * via `loadLeagueContext` (leagues.commissioner_id is the source of truth,
  * same rule the pages use). It does not call `authorize()`
  * (src/lib/auth/authorize.ts); it was written while that was a deny-all stub.
- * The result is the same: commissioner only (decision 008).
+ * Both allow only the commissioner (decision 008).
  *
  * Uniqueness constraints the DB enforces (see src/db/schema/integrations.ts):
  *  - (league_id, provider): one connection row per provider per league, even
