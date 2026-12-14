@@ -11,7 +11,7 @@ A commissioner-first admin app for private fantasy football leagues: setup, memb
 - Next.js 16 App Router, React 19, TypeScript. Next 16 differs from older versions: read `node_modules/next/dist/docs/` before writing Next code (see `AGENTS.md`).
 - Tailwind v4 and shadcn/ui. The Turbopack CSS loader in `next.config.ts` is required, or the build ships unstyled (decision 004).
 - Supabase Auth through `@supabase/ssr`. Supabase Postgres.
-- Runtime database access is the Supabase JS client with the service-role key (`src/lib/db.ts`), which bypasses row-level security. Every permission check is in application code, mostly in `app/actions/*` (decision 007).
+- Runtime database access is the Supabase JS client with the service-role key (`src/lib/db.ts`), which bypasses row-level security. Every permission check is in application code: `app/actions/*` for writes, `loadLeagueContext` in `src/lib/dashboard.ts` for page reads (decision 007). `src/lib/auth/authorize.ts` is still a deny-all stub.
 - Drizzle is used only to generate migration SQL (`src/db/schema*`, `drizzle/`). Never import it at runtime.
 - Email through Resend (`src/lib/email.ts`). Hosted on Vercel.
 
@@ -34,7 +34,7 @@ CI (`.github/workflows/ci.yml`) runs typecheck and build on every PR and on `mai
 - `src/lib/db.ts`: the service-role client
 - `src/lib/dashboard.ts`: `loadLeagueContext`, the membership and commissioner gate for league pages
 - `src/lib/email.ts`, `src/lib/email-templates.ts`, and any code that calls `sendEmail`: sends email
-- `src/lib/integrations/connections.ts`, `app/actions/integrations.ts`, `app/leagues/new/**`: handle ESPN cookies
+- `src/lib/integrations/**`, `app/actions/integrations.ts`, `app/actions/leagues.ts`, `app/leagues/new/**`, `app/leagues/[id]/integrations/**`: handle ESPN cookies
 - `vercel.json`, `next.config.ts`, `.github/**`
 - Any change to a permission or membership check (who may do what) anywhere in `app/**` or `src/lib/**`, including server actions written inside pages, even in a file not listed above
 
