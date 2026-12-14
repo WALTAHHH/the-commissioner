@@ -44,11 +44,11 @@ export async function generateMetadata({
 
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  if (!session?.user) return {}
+    data: { user: authUser },
+  } = await supabase.auth.getUser()
+  if (!authUser) return {}
 
-  const ctx = await loadLeagueContext(id, session.user.id)
+  const ctx = await loadLeagueContext(id, authUser.id)
   if (!ctx) return {}
 
   const members = await listDirectoryMembers(id)
@@ -70,9 +70,8 @@ export default async function MemberProfilePage({
 
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  const user = session?.user
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   // Membership gate: null ctx = league missing OR not visible to this viewer.

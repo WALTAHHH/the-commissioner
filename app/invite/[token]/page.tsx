@@ -65,10 +65,10 @@ export default async function InvitePage({
 
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
+    data: { user: authUser },
+  } = await supabase.auth.getUser()
 
-  if (!session?.user) {
+  if (!authUser) {
     redirect(`/login?next=${encodeURIComponent(invitationPath(token))}`)
   }
 
@@ -82,7 +82,7 @@ export default async function InvitePage({
     .from('league_members')
     .select('id')
     .eq('league_id', leagueId)
-    .eq('user_id', session.user.id)
+    .eq('user_id', authUser.id)
     .eq('status', 'active')
     .maybeSingle()
 
@@ -157,7 +157,7 @@ export default async function InvitePage({
               </div>
               <p className="text-sm text-muted-foreground">
                 Signed in as{' '}
-                <span className="font-medium">{session.user.email ?? session.user.id}</span>
+                <span className="font-medium">{authUser.email ?? authUser.id}</span>
               </p>
             </>
           )}

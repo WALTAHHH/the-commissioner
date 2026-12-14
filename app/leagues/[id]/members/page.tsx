@@ -55,10 +55,10 @@ function ViewToggle({ leagueId, view }: { leagueId: string; view: MembersView })
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session?.user) return {}
+  const { data: { user: authUser } } = await supabase.auth.getUser()
+  if (!authUser) return {}
 
-  const ctx = await loadLeagueContext(id, session.user.id)
+  const ctx = await loadLeagueContext(id, authUser.id)
   return {
     title: ctx ? `${ctx.name} members — The Commissioner` : 'League not found',
   }
@@ -79,9 +79,8 @@ export default async function LeagueMembersPage({
 
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  const user = session?.user
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   const ctx = await loadLeagueContext(id, user.id)

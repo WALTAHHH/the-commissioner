@@ -17,9 +17,8 @@ export const metadata = {
 export default async function DashboardPage() {
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  const user = session?.user
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   const leagues = await listUserLeagues(user.id)

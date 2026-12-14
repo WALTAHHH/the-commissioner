@@ -20,10 +20,10 @@ export default async function AppShell({
 }) {
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
+    data: { user: authUser },
+  } = await supabase.auth.getUser()
 
-  if (!session?.user) {
+  if (!authUser) {
     redirect('/login')
   }
 
@@ -32,9 +32,9 @@ export default async function AppShell({
   // needs the whole list — not just a fallback id — so its league switcher can
   // offer the others, and so its section links point at the league the viewer
   // last chose rather than always at the newest one.
-  const leagues = await listUserLeagues(session.user.id)
+  const leagues = await listUserLeagues(authUser.id)
   const navLeagues = leagues.map(({ id, name }) => ({ id, name }))
-  const userEmail = session.user.email ?? ''
+  const userEmail = authUser.email ?? ''
 
   return (
     <div className="flex min-h-screen bg-background font-sans">
