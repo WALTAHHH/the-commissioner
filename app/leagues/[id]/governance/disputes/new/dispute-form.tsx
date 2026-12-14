@@ -11,9 +11,9 @@ import { SubmitButton } from '@/components/ui/submit-button'
 const MAX_DESCRIPTION = 5000
 
 /**
- * Raise-dispute form (Governance-2) — any active member, not only the
- * commissioner: `createDispute` requires an active membership and then asks
- * the authorization layer, so the button is open to the whole league.
+ * Raise-dispute form (Governance-2) — any active member except guests, not
+ * only the commissioner: `createDispute` requires an active membership and
+ * then asks the authorization layer (decision 008).
  *
  * Field limits mirror the action rather than inventing their own; the action
  * is the authority and a submission it rejects should never look submittable.

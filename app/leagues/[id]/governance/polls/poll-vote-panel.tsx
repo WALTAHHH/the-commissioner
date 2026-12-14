@@ -13,7 +13,7 @@ import type { PollView } from '@/src/lib/governance'
  * One option per member, and the action layer enforces it with a unique
  * index; here a voted ballot simply stops being clickable and the chosen row
  * is highlighted, so the page cannot invite a second attempt. `votable` is
- * decided by the server (status, membership) and expiry is re-checked client
+ * decided by the server (status, membership, not a guest) and expiry is re-checked client
  * side at click time, because `closes_at` can pass while the page sits open
  * and nothing flips the stored status.
  */
@@ -24,7 +24,7 @@ export default function PollVotePanel({
 }: {
   leagueId: string
   poll: PollView
-  /** Viewer may cast a ballot: member, poll open, not cancelled. */
+  /** Viewer may cast a ballot: non-guest member, poll open, not cancelled. */
   votable: boolean
 }) {
   const router = useRouter()

@@ -6,8 +6,7 @@
  *
  * Hard rules enforced here:
  *  - Only the league's commissioner (leagues.commissioner_id, the source of
- *    truth — same check invitations/integrations use, because the authorize()
- *    stub denies everything) may create, edit, pin or delete announcements.
+ *    truth — same check invitations/integrations use) may create, edit, pin or delete announcements.
  *  - Announcements are isolated per league; mutating an announcement by id
  *    always re-reads its league_id from the DB, never from the client.
  *  - Deletes are soft (`deleted_at`); the row stays for the audit trail.
