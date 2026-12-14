@@ -11,14 +11,14 @@ A commissioner-first admin app for private fantasy football leagues: setup, memb
 - Next.js 16 App Router, React 19, TypeScript. Next 16 differs from older versions: read `node_modules/next/dist/docs/` before writing Next code (see `AGENTS.md`).
 - Tailwind v4 and shadcn/ui. The Turbopack CSS loader in `next.config.ts` is required, or the build ships unstyled (decision 004).
 - Supabase Auth through `@supabase/ssr`. Supabase Postgres.
-- Runtime database access is the Supabase JS client with the service-role key (`src/lib/db.ts`), which bypasses row-level security. Every permission check is in application code: `app/actions/*` for writes, `loadLeagueContext` in `src/lib/dashboard.ts` for page reads (decision 007). `src/lib/auth/authorize.ts` is still a deny-all stub.
+- Runtime database access is the Supabase JS client with the service-role key (`src/lib/db.ts`), which bypasses row-level security. Every permission check is in application code: `app/actions/*` for writes, `loadLeagueContext` in `src/lib/dashboard.ts` for page reads (decision 007). `src/lib/auth/authorize.ts` holds the Phase 1 permission table (decision 008).
 - Drizzle is used only to generate migration SQL (`src/db/schema*`, `drizzle/`). Never import it at runtime.
 - Email through Resend (`src/lib/email.ts`). Hosted on Vercel.
 
 ## The four commands
 | Name | Command | Covers |
 |---|---|---|
-| test | `npm test` | Three plain `tsx` scripts with `node:assert`: invitation failures, search, announcements widget. No test runner. |
+| test | `npm test` | Four plain `tsx` scripts with `node:assert`: permissions, invitation failures, search, announcements widget. No test runner. |
 | lint | not set up | No ESLint config or dependency yet. |
 | typecheck | `npm run typecheck` | `tsc --noEmit` over the whole repo |
 | build | `npm run build` | `next build`. Runs without any environment variables (CI builds with none). |
