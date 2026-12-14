@@ -18,6 +18,6 @@ Finances stay commissioner-only. Co-commissioner, treasurer and other spec roles
 - Replace each `authorize()` call with an inline commissioner check, as the other action files do. Loses the single place where the role model will later plug in.
 
 ## Consequences
-- The same pages already hide commissioner-only forms from members (`ctx.isCommissioner`), so the UI and the actions now agree.
+- The pages already hide commissioner-only forms from members (`ctx.isCommissioner`). The poll vote panel and the dispute links and form are now hidden from guests too, so the UI and the actions agree.
 - When the role catalogue lands, `decide()` is the one function to extend.
 - `closePoll` keeps its own fallback that lets a poll's creator close it.

@@ -42,6 +42,8 @@ export default async function DisputesPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
+  // Guests may not raise disputes (decision 008).
+  const canRaise = ctx.isCommissioner || ctx.viewerRole !== 'guest'
 
   const disputes = await loadDisputes(id)
   const open = disputes.filter((d) => d.status === 'open')
@@ -58,6 +60,7 @@ export default async function DisputesPage({
             {ctx.name} · {open.length} open, {resolved.length} resolved
           </p>
         </div>
+        {canRaise && (
         <Link
           href={`/leagues/${id}/governance/disputes/new`}
           className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
@@ -65,6 +68,7 @@ export default async function DisputesPage({
           <Plus className="h-4 w-4" />
           Raise dispute
         </Link>
+        )}
       </div>
 
       <GovernanceNav leagueId={id} active="disputes" />
@@ -77,6 +81,7 @@ export default async function DisputesPage({
             Anything you want the commissioner to rule on — a trade, a lineup, a
             payout — starts here.
           </p>
+          {canRaise && (
           <Link
             href={`/leagues/${id}/governance/disputes/new`}
             className="mt-6 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -84,6 +89,7 @@ export default async function DisputesPage({
             <ShieldAlert className="mr-2 h-4 w-4" />
             Raise a dispute
           </Link>
+          )}
         </div>
       ) : (
         <>

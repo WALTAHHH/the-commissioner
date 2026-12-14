@@ -4,8 +4,7 @@
  * Server-only — never import from a client component. Same architecture as
  * `src/lib/governance.ts` / `src/lib/rules.ts`: reads go through the
  * service-role client in `src/lib/db.ts` and page access is gated by
- * `loadLeagueContext` in the page, because the `authorize()` stub still
- * denies every action-layer call. The action layer (`app/actions/
+ * `loadLeagueContext` in the page. The action layer (`app/actions/
  * announcements.ts`) re-checks `leagues.commissioner_id` before any write —
  * the same functional pattern invitations and integrations use.
  *

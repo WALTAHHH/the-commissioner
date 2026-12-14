@@ -515,8 +515,9 @@ function toRolledOverSeason(row: LeagueSeasonRow): RolledOverSeason {
  * row (`is_current = false`) and insert the fresh one (`is_current = true`).
  *
  * Commissioner-only, via the shared requireUser/requireCommissioner guards
- * (leagues.commissioner_id is the source of truth — the authorize() stub still
- * denies everything, matching the announcements/finances convention).
+ * (leagues.commissioner_id is the source of truth, matching the
+ * announcements/finances convention; authorize() would also allow it, see
+ * decision 008).
  * Historical rows are never deleted or modified beyond the is_current flip,
  * so the season list doubles as the league's season archive; per-season stats
  * live in their own tables and are untouched by definition.

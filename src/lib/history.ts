@@ -4,8 +4,7 @@
  * Same layering as src/lib/governance.ts: pages render from these queries
  * after their own membership check via loadLeagueContext, while the
  * authorize()-gated actions in app/actions/history.ts form the API surface.
- * The authorize() service is still a deny-by-default Phase-1 stub
- * (repo-wide convention), so pages must not depend on it to render.
+ * Pages do not depend on authorize() to render.
  */
 
 import { db } from '@/src/lib/db'

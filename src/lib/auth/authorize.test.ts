@@ -40,6 +40,7 @@ const GUEST = id(12)
 const REMOVED = id(13)
 const ROLE_COMMISH = id(14) // commissioner by membership role, not leagues.commissioner_id
 const OUTSIDER = id(15)
+const EX_COMMISH = id(16) // membership role commissioner, but removed
 
 const TABLES: Record<string, Record<string, unknown>[]> = {
   leagues: [
@@ -52,6 +53,7 @@ const TABLES: Record<string, Record<string, unknown>[]> = {
     { league_id: L1, user_id: GUEST, role: 'guest', status: 'active' },
     { league_id: L1, user_id: REMOVED, role: 'member', status: 'removed' },
     { league_id: L1, user_id: ROLE_COMMISH, role: 'commissioner', status: 'active' },
+    { league_id: L1, user_id: EX_COMMISH, role: 'commissioner', status: 'removed' },
     { league_id: L2, user_id: OUTSIDER, role: 'commissioner', status: 'active' },
   ],
 }
@@ -147,6 +149,10 @@ async function main() {
   await check('removed member is denied, reads included', async () => {
     assert.equal(await can(REMOVED, L1, 'viewRules'), false)
     assert.equal(await can(REMOVED, L1, 'castVote'), false)
+  })
+  await check('removed membership with role "commissioner" is denied', async () => {
+    assert.equal(await can(EX_COMMISH, L1, 'createRule'), false)
+    assert.equal(await can(EX_COMMISH, L1, 'viewRules'), false)
   })
   await check('commissioner of one league has no rights in another', async () => {
     assert.equal(await can(COMMISH, L2, 'viewRules'), false)

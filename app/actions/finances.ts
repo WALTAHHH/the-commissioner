@@ -11,8 +11,8 @@
  *  - Every action authenticates, validates, then gates before touching rows.
  *    Most go through `authorize()`; the prize-definition actions
  *    (createPrize/awardPrize/deletePrize) gate on `requireCommissioner`
- *    instead because `authorize()` is still the repo-wide deny-by-default
- *    stub — see the helper's comment for the re-unification note.
+ *    instead; they were written while `authorize()` was a deny-all stub —
+ *    see the helper's comment for the re-unification note.
  *    The service-role client bypasses RLS, so application code is the only
  *    gate (see src/lib/db.ts header).
  *  - Cross-league isolation: an obligation's `league_id` is always re-read
@@ -101,11 +101,10 @@ async function requireUser() {
  * Commissioner-of-the-league check against the leagues row itself — the same
  * rule src/lib/dashboard.loadLeagueContext and the announcements/integrations
  * actions use. The prize-definition WRITE actions gate on this rather than
- * `authorize()` because that helper is still the repo-wide deny-by-default
- * stub (it returns false for every action), which would make every prize
- * write fail unconditionally. When the permission-model workstream replaces
- * the stub, these calls should move back to `authorize()` like the obligation
- * actions already do.
+ * `authorize()` because they were written while that helper was a deny-all
+ * stub. `authorize()` now has a Phase 1 table (decision 008) that gives the
+ * same commissioner-only answer; these calls can move back to it like the
+ * obligation actions.
  */
 async function requireCommissioner(
   userId: string,
@@ -1171,9 +1170,8 @@ export async function deletePrizePlace(
 // instead of a place; recognitions carry no money. Winners are recorded after
 // the fact (`winner_member_id` + `awarded_at`) via `awardPrize`.
 //
-// Write actions gate on `requireCommissioner` (see the helper above), not the
-// `authorize()` stub, so prize management works until the permission model
-// replaces the stub. Reads gate on league membership.
+// Write actions gate on `requireCommissioner` (see the helper above), not
+// `authorize()`; both give commissioner-only. Reads gate on league membership.
 
 // Value lists mirror PRIZE_TYPES / PRIZE_SCOPES in src/db/schema/finances.ts.
 // Local copies because a 'use server' module may only export async functions,
@@ -1552,7 +1550,7 @@ export async function deletePrize(prizeId: string): Promise<DeletePrizeResult> {
  * All prizes for one season, grouped by scope (season/weekly) and type
  * (payout/recognition), with resolved winner names. Read gate: any member of
  * the league (loadLeagueContext enforces membership — the same source the
- * pages trust; the authorize() stub is not usable for reads).
+ * pages trust).
  *
  * @param leagueId uuid of the league
  * @param seasonYear e.g. 2026
@@ -1617,8 +1615,7 @@ const NO_INSTRUCTIONS = 'Contact the commissioner for payment details.'
  * Send dues-reminder emails for a league's unpaid obligations.
  *
  * Commissioner-only (an outbound email is a communication act, gated on the
- * `leagues.commissioner_id` source of truth via `requireCommissioner` — the
- * `authorize()` stub denies every action, so it cannot gate this).
+ * `leagues.commissioner_id` source of truth via `requireCommissioner`).
  *
  * @param leagueId uuid of the league
  * @param obligationId optional — when given, remind only that obligation

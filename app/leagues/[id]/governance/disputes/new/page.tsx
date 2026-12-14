@@ -32,6 +32,10 @@ export default async function NewDisputePage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
+  // Guests may not raise disputes (decision 008); the action refuses them too.
+  if (!ctx.isCommissioner && ctx.viewerRole === 'guest') {
+    redirect(`/leagues/${id}/governance/disputes`)
+  }
 
   return (
     <div className="space-y-8">

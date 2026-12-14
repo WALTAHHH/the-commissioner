@@ -13,7 +13,7 @@ As of 2026-12-14. Last app commit on `main`: 2026-11-15.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 4 scripts, 55 checks (16, 6, 21, 12), all pass. Mutation checks on 2026-12-14: changing one invitation error mapping, or any of 5 rules in `authorize.ts`, makes the suite fail.
+- `npm test`: 4 scripts, 56 checks (17, 6, 21, 12), all pass. Mutation checks on 2026-12-14: changing one invitation error mapping, or any of 5 rules in `authorize.ts`, makes the suite fail.
 - `npm run typecheck` and `npm run build` pass (build lists 39 pages).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
