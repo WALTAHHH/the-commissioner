@@ -53,10 +53,10 @@ export default async function NewLeaguePage({
 }) {
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
+    data: { user: authUser },
+  } = await supabase.auth.getUser()
 
-  if (!session?.user) {
+  if (!authUser) {
     redirect('/login')
   }
 
@@ -66,9 +66,9 @@ export default async function NewLeaguePage({
     // never inherits this page's redirect guard.
     const actionSupabase = await createClient()
     const {
-      data: { session: actionSession },
-    } = await actionSupabase.auth.getSession()
-    if (!actionSession?.user) {
+      data: { user: actionUser },
+    } = await actionSupabase.auth.getUser()
+    if (!actionUser) {
       return {
         ok: false,
         error: 'Your session expired — sign in again and retry the import.',
