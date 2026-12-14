@@ -1,9 +1,12 @@
+-- Parameter order of create_league corrected on 2026-12-14 to match the live
+-- function: the committed order (a parameter without a default after ones
+-- with defaults) cannot be created. Callers pass arguments by name.
 CREATE OR REPLACE FUNCTION create_league(
     p_name text,
     p_slug text,
+    p_commissioner_id uuid,
     p_sport text DEFAULT 'football',
-    p_format text DEFAULT 'redraft',
-    p_commissioner_id uuid
+    p_format text DEFAULT 'redraft'
 ) RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
