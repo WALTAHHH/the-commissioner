@@ -32,17 +32,18 @@ CI (`.github/workflows/ci.yml`) runs typecheck and build on every PR and on `mai
 - `middleware.ts`, `src/utils/supabase/**`, `src/lib/auth.ts`, `src/lib/auth-server.ts`, `src/lib/auth-return.ts`, `src/lib/auth/**`: sessions and sign-in
 - `app/login/**`, `app/signup/**`, `app/invite/**`, `app/actions/invitations.ts`, `app/actions/members.ts`, `src/lib/invitations.ts`, `src/lib/invitation-lookup.ts`: who gets in, and roles
 - `src/lib/db.ts`: the service-role client
+- `src/lib/dashboard.ts`: `loadLeagueContext`, the membership and commissioner gate for league pages
 - `src/lib/email.ts`, `src/lib/email-templates.ts`, and any code that calls `sendEmail`: sends email
-- `src/lib/integrations/connections.ts`: stores ESPN cookies
+- `src/lib/integrations/connections.ts`, `app/actions/integrations.ts`, `app/leagues/new/**`: handle ESPN cookies
 - `vercel.json`, `next.config.ts`, `.github/**`
-- Any change to a permission check (who may do what) anywhere in `app/actions/**`, even in a file not listed above
+- Any change to a permission or membership check (who may do what) anywhere in `app/**` or `src/lib/**`, including server actions written inside pages, even in a file not listed above
 
 ## Deploy
 - Vercel project `the-commissioner`, live at the-commissioner-blond.vercel.app. Merging to `main` deploys to production.
 - Environment variables live in Vercel. `README.md` lists them. Cloud sessions have none.
 
 ## Rules for this repo
-- Matt applies schema changes himself in the Supabase SQL Editor (decision 001). Give him the SQL, and commit it as the next numbered file in `drizzle/`. Check the number against current `main`: `0003` and `0008` are already used twice, and `0012` to `0014` are not in `drizzle/meta/_journal.json`.
+- Matt applies schema changes himself in the Supabase SQL Editor (decision 001). Give him the SQL, and commit it as the next numbered file in `drizzle/`. Check the number against current `main`: `0003` and `0008` are already used twice, and five files are not in `drizzle/meta/_journal.json`.
 - Database column names in `.select()` are the raw snake_case names.
 - No transactions over PostgREST. Multi-row atomic work needs a Postgres function called with `db.rpc()`.
 - Anything named `NEXT_PUBLIC_*` ships to the browser.
