@@ -43,7 +43,7 @@ CI (`.github/workflows/ci.yml`) runs typecheck and build on every PR and on `mai
 - Environment variables live in Vercel. `README.md` lists them. Cloud sessions have none.
 
 ## Rules for this repo
-- Matt applies schema changes himself in the Supabase SQL Editor (decision 001). Give him the SQL, and commit it as the next numbered file in `drizzle/`. Check the number against current `main`: `0003` and `0008` are already used twice, and six files are not in `drizzle/meta/_journal.json`.
+- Matt applies schema changes himself in the Supabase SQL Editor (decision 001). Give him the SQL, and commit it as the next numbered file in `drizzle/`. Check the number against current `main`: `0003` and `0008` are already used twice, and seven files are not in `drizzle/meta/_journal.json`.
 - Database column names in `.select()` are the raw snake_case names.
 - No transactions over PostgREST. Multi-row atomic work needs a Postgres function called with `db.rpc()`.
 - Anything named `NEXT_PUBLIC_*` ships to the browser.
