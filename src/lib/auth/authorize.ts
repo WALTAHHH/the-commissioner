@@ -1,11 +1,24 @@
 /**
- * Authorization service stub.
+ * League-scoped authorization for server actions.
  *
- * Reads no data yet, so it deliberately imports no DB client: when this grows
- * real checks it should go through the service-role Supabase client in
- * src/lib/db.ts (PostgREST over HTTPS), not a direct Postgres connection, and
- * every query must use raw column names (`league_id`, `user_id`).
+ * Phase 1 model (decision 008): the league commissioner may do everything;
+ * an active member (any role except `guest`) may vote, raise disputes and
+ * read the league's rules, governance and history; an active guest may only
+ * read those. Everything else is denied. Finances stay commissioner-only
+ * until the per-league visibility settings are wired in.
+ *
+ * The role catalogue in `docs/permission-model-spec.md` (co-commissioner,
+ * treasurer, rules admin, ...) and per-member overrides are not applied yet:
+ * those roles act as plain members here. When they land, extend `decide`.
+ *
+ * Callers must pass the `leagueId` of the resource they act on (read from the
+ * resource row, never from user input), so a user in league A cannot reach
+ * league B's data by id.
+ *
+ * Reads go through the service-role client in src/lib/db.ts (PostgREST over
+ * HTTPS) with raw snake_case column names.
  */
+import { db } from '@/src/lib/db'
 
 export interface AuthorizeParams {
   userId: string
@@ -14,35 +27,72 @@ export interface AuthorizeParams {
   resourceId?: string
 }
 
-/**
- * Authorization service stub.
- *
- * This is a placeholder implementation that always denies access.
- * In Phase 1, this function will query the permission tables and evaluate
- * the member's roles and overrides for the given league.
- *
- * Key design rules:
- * - Deny by default: unless a rule explicitly grants the permission, return false.
- * - Cross‑league isolation: a user in league A cannot query league B data via ID manipulation.
- *   The `leagueId` parameter must match the league of the resource being accessed.
- *   The caller must ensure the resource belongs to the same league as the `leagueId`.
- */
-export async function authorize({
-  userId,
-  leagueId,
-  action,
-  resourceId,
-}: AuthorizeParams): Promise<boolean> {
-  // Stub implementation: deny all requests.
-  // This enforces the deny‑by‑default principle.
+/** What `decide` needs to know about the caller in one league. */
+export interface LeagueStanding {
+  /** `leagues.commissioner_id` is the caller, or their active membership has role `commissioner`. */
+  isCommissioner: boolean
+  /** Role of the caller's membership row when its status is `active`; null otherwise. */
+  activeRole: string | null
+}
+
+/** Actions any active member except a guest may take. */
+const MEMBER_ACTIONS: ReadonlySet<string> = new Set(['castVote', 'createDispute'])
+
+/** Read actions any active member, guests included, may take. */
+const READ_ACTIONS: ReadonlySet<string> = new Set([
+  'viewRules',
+  'viewRuleHistory',
+  'viewPolls',
+  'viewDecisions',
+  'viewDisputes',
+  'viewHistory',
+])
+
+/** Pure decision: no I/O. Unknown actions are denied. */
+export function decide(action: string, standing: LeagueStanding): boolean {
+  if (standing.isCommissioner) return true
+  if (standing.activeRole === null) return false
+  if (READ_ACTIONS.has(action)) return true
+  if (MEMBER_ACTIONS.has(action)) return standing.activeRole !== 'guest'
   return false
 }
 
-/**
- * Helper to check if a user is a member of a league.
- * Used internally by the authorization service.
- */
-async function isLeagueMember(userId: string, leagueId: string): Promise<boolean> {
-  // TODO: query league_members table
-  return false
+/** Loads the caller's standing in a league. Fails closed on any read error. */
+export async function loadStanding(userId: string, leagueId: string): Promise<LeagueStanding> {
+  const denied: LeagueStanding = { isCommissioner: false, activeRole: null }
+
+  const { data: league, error: leagueError } = await db
+    .from('leagues')
+    .select('commissioner_id')
+    .eq('id', leagueId)
+    .maybeSingle()
+  if (leagueError) {
+    console.error('authorize: league read failed', leagueError)
+    return denied
+  }
+  if (!league) return denied
+
+  const { data: membership, error: membershipError } = await db
+    .from('league_members')
+    .select('role, status')
+    .eq('league_id', leagueId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (membershipError) {
+    console.error('authorize: membership read failed', membershipError)
+    return denied
+  }
+
+  const row = membership as { role: string; status: string } | null
+  const activeRole = row && row.status === 'active' ? row.role : null
+  const isCommissioner =
+    (league as { commissioner_id: string }).commissioner_id === userId ||
+    activeRole === 'commissioner'
+
+  return { isCommissioner, activeRole }
+}
+
+export async function authorize({ userId, leagueId, action }: AuthorizeParams): Promise<boolean> {
+  if (!userId || !leagueId) return false
+  return decide(action, await loadStanding(userId, leagueId))
 }

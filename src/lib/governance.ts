@@ -4,14 +4,12 @@
  * Server-only — never import from a client component. Same architecture as
  * `src/lib/finances.ts` and `src/lib/rules.ts`: reads go through the
  * service-role client in `src/lib/db.ts` and page access is gated by
- * `loadLeagueContext`, because the `authorize()` stub currently denies every
- * action-layer call (including the read actions merged with Governance-1).
+ * `loadLeagueContext` (written while `authorize()` was a deny-all stub).
  * Writes stay in `app/actions/governance.ts` — that is the authorization
  * contract the permission-model workstream will honour, and the pages call it
  * directly. The action-layer *read* functions (`getPolls`, `getDecisions`,
  * `getDisputes`) stay exported for the same reason the finance ones do; this
- * layer exists so the pages render real data today instead of an
- * authorization error.
+ * layer is what the pages render from.
  *
  * Column names are the raw database names (`league_id`, `closes_at`) —
  * PostgREST has no ORM translation. Row shapes live in `src/db/rows.ts` and

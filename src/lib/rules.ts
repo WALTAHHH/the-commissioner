@@ -3,9 +3,8 @@
  *
  * Server-only. Everything here is a read — writes live in `app/actions/rules.ts`
  * (createRule/updateRule/deleteRule/getRuleHistory are the action-layer
- * contract; the pages fetch through this helper instead because the current
- * `authorize()` stub denies every action call, including reads, until the
- * permission-model workstream lands. Page access is gated by
+ * contract; the pages fetch through this helper instead, a pattern from when
+ * `authorize()` was a deny-all stub. Page access is gated by
  * `loadLeagueContext` exactly like the dashboard/members/settings pages).
  *
  * Queries go over HTTPS to PostgREST via the service-role client in

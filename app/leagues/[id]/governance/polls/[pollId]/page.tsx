@@ -47,9 +47,8 @@ export default async function PollDetailPage({
 
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  const user = session?.user
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   const ctx = await loadLeagueContext(id, user.id)
@@ -61,9 +60,11 @@ export default async function PollDetailPage({
 
   const expired = isPollExpired(poll)
   const isClosed = poll.status !== 'open'
-  // A commissioner who never joined league_members has no ballot to cast;
-  // the action layer will refuse it, so the UI must not offer it.
-  const votable = poll.status === 'open' && !expired && membershipId !== null
+  // A commissioner who never joined league_members has no ballot to cast, and
+  // guests may not vote (decision 008); the action layer refuses both, so the
+  // UI must not offer it.
+  const votable =
+    poll.status === 'open' && !expired && membershipId !== null && ctx.viewerRole !== 'guest'
   const outcome = isClosed ? computeOutcome(poll) : null
   const linkedDecisionId = isClosed ? await loadLinkedDecisionId(id, poll.id) : null
   const userChoice = poll.options.find((o) => o.id === poll.userVoteOptionId)

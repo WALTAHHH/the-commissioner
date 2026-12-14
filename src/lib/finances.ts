@@ -3,9 +3,8 @@
  *
  * Server-only — never import from a client component. Same architecture as
  * `src/lib/rules.ts`: reads go through the service-role client in
- * `src/lib/db.ts` and page access is gated by `loadLeagueContext`, because
- * the `authorize()` stub currently denies every action-layer call (including
- * the read actions merged with Finances-1). Writes stay in
+ * `src/lib/db.ts` and page access is gated by `loadLeagueContext` (written
+ * while `authorize()` was a deny-all stub; finance reads stay page-gated). Writes stay in
  * `app/actions/finances.ts` — that is the authorization contract the
  * permission-model workstream will honour, and the pages call it directly.
  *

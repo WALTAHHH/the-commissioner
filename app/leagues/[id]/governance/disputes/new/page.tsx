@@ -9,11 +9,11 @@ export const dynamic = 'force-dynamic'
 /**
  * Raise-dispute page (Governance-2).
  *
- * Open to every league member, unlike the other governance "new" pages:
- * raising a dispute is a claim to be ruled on, not a management action. The
- * gate here is membership (loadLeagueContext → 404 for non-members), which
- * is exactly what `createDispute` re-checks server-side, so there is no
- * page/state pair where the form renders for someone who cannot submit it.
+ * Open to every league member except guests, unlike the other governance
+ * "new" pages: raising a dispute is a claim to be ruled on, not a management
+ * action. The gate here is membership (loadLeagueContext → 404 for
+ * non-members) plus a redirect for guests, matching what `createDispute`
+ * re-checks server-side (decision 008).
  */
 export default async function NewDisputePage({
   params,
@@ -25,13 +25,16 @@ export default async function NewDisputePage({
 
   const supabase = await createClient()
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  const user = session?.user
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
+  // Guests may not raise disputes (decision 008); the action refuses them too.
+  if (!ctx.isCommissioner && ctx.viewerRole === 'guest') {
+    redirect(`/leagues/${id}/governance/disputes`)
+  }
 
   return (
     <div className="space-y-8">

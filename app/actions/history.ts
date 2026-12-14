@@ -11,9 +11,8 @@
  * Commissioner-only creation/editing; all members can view.
  *
  * Auth convention mirrors governance/finances: authenticate → validate →
- * authorize() → query. `authorize` is still the repo-wide deny-by-default
- * Phase-1 stub, so until the permission model lands these actions return
- * their authorization error for every caller — see PR notes.
+ * authorize() → query. `authorize` applies the Phase 1 table (decision 008):
+ * writes are commissioner-only, reads are open to active members.
  *
  * `createSeasonRecord` upserts on (league_id, season_year): the hub's
  * per-season Edit link needs an entry point for corrections, and the
@@ -457,7 +456,7 @@ export async function upsertSeasonRecap(
 /**
  * Fetch all history for a league, grouped by season, most recent first.
  * Read path is authorize()-gated exactly like getPolls; pages render via
- * src/lib/history instead (the stub denies every action repo-wide).
+ * src/lib/history instead (a pattern from when authorize() denied everything).
  */
 export async function getLeagueHistory(
   leagueId: string,
