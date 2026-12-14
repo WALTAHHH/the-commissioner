@@ -13,10 +13,13 @@
 --   * INSERT  — only the league's commissioner.
 --   * UPDATE  — only the league's commissioner (the app only ever sets
 --               revoked_at; use_count is bumped by accept_invitation, which
---               the server action calls).
+--               the server action calls, or by the server action itself if
+--               that function is missing).
 --   * DELETE  — only the league's commissioner (no UI does this yet).
---   Without SELECT, an UPDATE or DELETE that filters rows (as PostgREST always
---   does) is refused too, so in practice all writes also go through the server.
+--   Without SELECT, an UPDATE or DELETE whose WHERE reads a column (any
+--   PostgREST filter) is refused, so in practice updates and deletes go through
+--   the server. INSERT, and an UPDATE/DELETE with no filter, need no SELECT and
+--   are limited only by the commissioner policies below.
 --
 -- Note: the app's server code uses the service-role key (src/lib/db.ts), which
 -- BYPASSES RLS. These policies protect the Supabase client
