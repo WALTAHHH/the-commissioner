@@ -83,7 +83,8 @@ BEGIN
 
     -- Check existing membership
     SELECT * INTO v_member FROM league_members
-    WHERE league_id = v_invitation.league_id AND user_id = p_user_id;
+    WHERE league_members.league_id = v_invitation.league_id
+      AND league_members.user_id = p_user_id;
 
     IF FOUND THEN
         IF v_member.status = 'active' THEN
