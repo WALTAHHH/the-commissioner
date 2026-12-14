@@ -14,7 +14,7 @@
  * text columns, combined with a cross-column `or=(...)` logic-tree filter.
  * This is deliberately NOT a Postgres `tsvector`/GIN full-text index: adding
  * one needs a schema migration, and schema changes are gated on the
- * commissioner applying them by hand (see decisions.md → "SQL migration
+ * commissioner applying them by hand (see docs/decisions/001 → "SQL migration
  * protocol"). Substring search is shippable today with zero schema change and
  * is exactly right at league scale (dozens–hundreds of rows per table).
  * Upgrading to ranked FTS later is a migration + an RPC, not a rewrite of the
