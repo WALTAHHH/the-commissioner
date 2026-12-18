@@ -7,7 +7,8 @@
  * maybeSingle and single. Each table can declare its columns: a select or
  * write naming an unknown column fails with PGRST204, as PostgREST does.
  * Unique keys can be declared too, and a write that breaks one fails with
- * 23505. `rpc` calls a handler the test registers.
+ * 23505. `rpc` calls a handler the test registers. A table listed in
+ * `missingTables` fails with PGRST205, as an unapplied migration does.
  *
  * It is a model, not Postgres: no foreign keys, no triggers, no types.
  */
@@ -142,6 +143,15 @@ class Query implements PromiseLike<Result> {
   }
 
   private run(): Result {
+    if (this.db.missingTables.has(this.table)) {
+      return {
+        data: null,
+        error: {
+          code: 'PGRST205',
+          message: `Could not find the table 'public.${this.table}' in the schema cache`,
+        },
+      }
+    }
     const spec = this.db.specs[this.table]
     const rows = this.db.tables[this.table] ?? (this.db.tables[this.table] = [])
     const known = (c: string) => !spec || spec.columns.includes(c)
@@ -229,6 +239,8 @@ export class FakeSupabase {
   tables: Record<string, Row[]> = {}
   specs: Record<string, TableSpec> = {}
   rpcs: Record<string, RpcHandler> = {}
+  /** Tables that answer PGRST205, as for a migration not applied yet. */
+  missingTables = new Set<string>()
   /** Every finished builder call, in order: handy for asserting what ran. */
   log: { table: string; op: string; error: string | null }[] = []
 

@@ -15,6 +15,13 @@ import { db } from '@/src/lib/db'
 import { createClient } from '@/src/utils/supabase/server'
 import { authorize } from '@/src/lib/auth/authorize'
 import { recordActivity } from '@/src/lib/activity'
+import {
+  applyRuleChangeInDatabase,
+  loadRuleChangeForPoll,
+  rejectRuleChange,
+  ruleChangeDecisionText,
+  ruleChangePasses,
+} from '@/src/lib/rule-votes'
 import { POLL_TYPES, POLL_THRESHOLDS } from '@/src/db/schema/governance'
 import type {
   PollType,
@@ -568,9 +575,53 @@ export async function closePoll(pollId: string): Promise<ClosePollResult> {
     return { error: 'Failed to close poll.' }
   }
 
-  // If binding poll and threshold met, create a Decision record.
+  // A rule change vote (0020): when "Yes" passes, apply the new rule text
+  // and record the decision in one database call. If that call fails, the
+  // proposal stays pending and the poll page offers the commissioner "Apply
+  // the change" to retry. When "Yes" does not pass, the proposal is marked
+  // rejected and the usual decision logic below runs (a winning "No" that
+  // meets a binding threshold is recorded like any other poll result).
   let decisionId: string | undefined
-  if (poll.type === 'binding' && thresholdMet && winningOptionId) {
+  const ruleChange = await loadRuleChangeForPoll(poll.league_id, pollId)
+  const pendingRuleChange = ruleChange?.status === 'pending' ? ruleChange : null
+  const ruleChangePassed =
+    pendingRuleChange !== null &&
+    ruleChangePasses({
+      type: poll.type,
+      thresholdMet,
+      winningOptionId,
+      yesOptionId: pendingRuleChange.yesOptionId,
+    })
+
+  if (pendingRuleChange && ruleChangePassed) {
+    const text = ruleChangeDecisionText({
+      previousTitle: pendingRuleChange.previousTitle,
+      proposedTitle: pendingRuleChange.proposedTitle,
+      yesVotes: optionCounts.get(pendingRuleChange.yesOptionId) ?? 0,
+      totalVotes,
+    })
+    const applied = await applyRuleChangeInDatabase({
+      pollId,
+      actorId: user.id,
+      decisionTitle: text.title,
+      decisionDescription: text.description,
+    })
+    if (applied.status === 'applied') {
+      decisionId = applied.decisionId
+      await recordActivity(
+        poll.league_id,
+        user.id,
+        'rule_updated',
+        `Rule changed by league vote: “${pendingRuleChange.proposedTitle}”`,
+        { ruleId: pendingRuleChange.ruleId, pollId, bodyChanged: true },
+      )
+    }
+  } else if (pendingRuleChange) {
+    await rejectRuleChange(pollId)
+  }
+
+  // If binding poll and threshold met, create a Decision record.
+  if (!ruleChangePassed && poll.type === 'binding' && thresholdMet && winningOptionId) {
     // Fetch winning option text.
     const { data: optionData, error: optionError } = await db
       .from('poll_options')

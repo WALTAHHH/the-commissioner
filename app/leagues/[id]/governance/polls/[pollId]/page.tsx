@@ -1,7 +1,7 @@
 import { createClient } from '@/src/utils/supabase/server'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft, CalendarClock, Gavel, Scale, Users } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Gavel, ScrollText, Scale, Users } from 'lucide-react'
 import { loadLeagueContext } from '@/src/lib/dashboard'
 import { loadMembershipId } from '@/src/lib/finances'
 import {
@@ -12,9 +12,13 @@ import {
 } from '@/src/lib/governance'
 import { formatDate, formatPercentage, pluralizeCount } from '@/src/lib/display'
 import { isUuid } from '@/src/lib/invitations'
+import { loadRuleChangeForPoll, ruleChangePasses } from '@/src/lib/rule-votes'
+import MarkdownBody from '@/src/components/markdown-body'
+import ApplyRuleChangeButton from './apply-rule-change-button'
 import ClosePollButton from '../close-poll-button'
 import PollVotePanel from '../poll-vote-panel'
-import PollCountdown, { initialCountdownLabel } from '../../poll-countdown'
+import PollCountdown from '../../poll-countdown'
+import { initialCountdownLabel } from '../../poll-countdown-label'
 import {
   OutcomeBadge,
   PollStatusBadge,
@@ -55,7 +59,10 @@ export default async function PollDetailPage({
   if (!ctx) notFound()
 
   const membershipId = await loadMembershipId(id, user.id)
-  const poll = await loadPollDetail(id, pollId, membershipId)
+  const [poll, ruleChange] = await Promise.all([
+    loadPollDetail(id, pollId, membershipId),
+    loadRuleChangeForPoll(id, pollId),
+  ])
   if (!poll) notFound()
 
   const expired = isPollExpired(poll)
@@ -68,6 +75,18 @@ export default async function PollDetailPage({
   const outcome = isClosed ? computeOutcome(poll) : null
   const linkedDecisionId = isClosed ? await loadLinkedDecisionId(id, poll.id) : null
   const userChoice = poll.options.find((o) => o.id === poll.userVoteOptionId)
+  // A closed rule vote that passed but whose change is still pending: the
+  // apply step failed when the poll closed, so the commissioner can retry.
+  const ruleChangeNeedsApply =
+    ruleChange !== null &&
+    ruleChange.status === 'pending' &&
+    outcome !== null &&
+    ruleChangePasses({
+      type: poll.type,
+      thresholdMet: outcome.thresholdMet,
+      winningOptionId: outcome.winningOption?.id ?? null,
+      yesOptionId: ruleChange.yesOptionId,
+    })
 
   return (
     <div className="space-y-6">
@@ -103,6 +122,82 @@ export default async function PollDetailPage({
           </p>
         )}
       </div>
+
+      {/* Rule change vote: current vs proposed wording, and what happened */}
+      {ruleChange && (
+        <section
+          aria-labelledby="rule-change-heading"
+          className="rounded-2xl border border-border bg-card p-5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <ScrollText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <h2 id="rule-change-heading" className="text-lg font-semibold text-foreground">
+              Proposed rule change
+            </h2>
+            <span
+              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
+                ruleChange.status === 'applied'
+                  ? 'border-success/30 bg-success/10 text-success'
+                  : ruleChange.status === 'rejected'
+                    ? 'border-border bg-muted text-muted-foreground'
+                    : 'border-primary/30 bg-primary/10 text-primary'
+              }`}
+            >
+              {ruleChange.status === 'applied'
+                ? 'Rule updated'
+                : ruleChange.status === 'rejected'
+                  ? 'Rule kept'
+                  : ruleChangeNeedsApply
+                    ? 'Not applied yet'
+                    : isClosed
+                      ? 'Rule kept'
+                      : 'Voting'}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {ruleChange.status === 'applied'
+              ? `Yes passed, so the rulebook now uses the proposed text${
+                  ruleChange.resolvedAt ? ` (since ${formatDate(new Date(ruleChange.resolvedAt))})` : ''
+                }.`
+              : ruleChange.status === 'rejected'
+                ? 'Yes did not pass, so the rule stays as it was.'
+                : ruleChangeNeedsApply
+                  ? 'Yes passed, but the change has not been applied to the rulebook yet.'
+                  : isClosed
+                    ? 'Yes did not pass, so the rule stays as it was.'
+                    : 'If Yes meets the threshold when the poll is closed, the rule changes to the proposed text and the decision is recorded.'}
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-border bg-muted/30 p-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {ruleChange.status === 'applied' ? 'Before' : 'Current'}
+              </h3>
+              <p className="mt-2 font-semibold text-foreground">{ruleChange.previousTitle}</p>
+              <MarkdownBody source={ruleChange.previousBody} className="mt-1 text-sm" />
+            </div>
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
+                {ruleChange.status === 'applied' ? 'Now' : 'Proposed'}
+              </h3>
+              <p className="mt-2 font-semibold text-foreground">{ruleChange.proposedTitle}</p>
+              <MarkdownBody source={ruleChange.proposedBody} className="mt-1 text-sm" />
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link
+              href={`/leagues/${id}/rules#rule-${ruleChange.ruleId}`}
+              className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+            >
+              See it in the rulebook
+            </Link>
+          </div>
+          {ruleChangeNeedsApply && ctx.isCommissioner && (
+            <div className="mt-4 border-t border-border pt-4">
+              <ApplyRuleChangeButton pollId={poll.id} />
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Meta strip */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 text-sm sm:grid-cols-3">

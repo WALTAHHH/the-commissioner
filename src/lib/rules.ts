@@ -146,3 +146,23 @@ export async function loadRuleCategories(
   }
   return ((data ?? []) as RuleCategoryRow[]).map((c) => ({ id: c.id, name: c.name }))
 }
+
+/** One non-deleted rule of a league, or null (missing, deleted, other league). */
+export async function loadRule(
+  leagueId: string,
+  ruleId: string,
+): Promise<{ id: string; title: string; body: string } | null> {
+  const { data, error } = await db
+    .from('rules')
+    .select('id, league_id, title, body, deleted_at')
+    .eq('id', ruleId)
+    .maybeSingle()
+
+  if (error) {
+    console.error('loadRule error:', error)
+    return null
+  }
+  const row = data as unknown as Pick<RuleRow, 'id' | 'league_id' | 'title' | 'body' | 'deleted_at'> | null
+  if (!row || row.league_id !== leagueId || row.deleted_at) return null
+  return { id: row.id, title: row.title, body: row.body }
+}

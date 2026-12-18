@@ -3,10 +3,11 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { loadLeagueContext } from '@/src/lib/dashboard'
 import { loadRulebook } from '@/src/lib/rules'
+import { loadOpenRuleVotes } from '@/src/lib/rule-votes'
 import { isUuid } from '@/src/lib/invitations'
 import { pluralizeCount } from '@/src/lib/display'
 import RuleCard from './rule-card'
-import { BookOpen, Plus, ScrollText } from 'lucide-react'
+import { BookOpen, Plus, Printer, ScrollText } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +51,7 @@ export default async function LeagueRulesPage({
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
 
-  const groups = await loadRulebook(id)
+  const [groups, openVotes] = await Promise.all([loadRulebook(id), loadOpenRuleVotes(id)])
   const ruleCount = groups.reduce((total, group) => total + group.rules.length, 0)
 
   return (
@@ -68,15 +69,26 @@ export default async function LeagueRulesPage({
             )}
           </p>
         </div>
-        {ctx.isCommissioner && (
-          <Link
-            href={`/leagues/${id}/rules/new`}
-            className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add rule
-          </Link>
-        )}
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          {ruleCount > 0 && (
+            <Link
+              href={`/leagues/${id}/rulebook`}
+              className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted sm:w-auto"
+            >
+              <Printer className="mr-2 h-4 w-4" />
+              Share or print
+            </Link>
+          )}
+          {ctx.isCommissioner && (
+            <Link
+              href={`/leagues/${id}/rules/new`}
+              className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add rule
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Empty state */}
@@ -127,8 +139,10 @@ export default async function LeagueRulesPage({
                   {group.rules.map((rule) => (
                     <RuleCard
                       key={rule.id}
+                      leagueId={id}
                       rule={rule}
                       isCommissioner={ctx.isCommissioner}
+                      openVotePollId={openVotes.get(rule.id) ?? null}
                     />
                   ))}
                 </div>

@@ -99,6 +99,23 @@ export type RuleVersionRow = {
   changed_at: string
 }
 
+export type RuleChangeProposalRow = {
+  id: string
+  league_id: string
+  rule_id: string
+  poll_id: string
+  yes_option_id: string
+  previous_title: string
+  previous_body: string
+  proposed_title: string
+  proposed_body: string
+  status: string
+  decision_id: string | null
+  created_by: string
+  created_at: string
+  resolved_at: string | null
+}
+
 export type IntegrationConnectionRow = {
   id: string
   league_id: string
