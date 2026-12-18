@@ -9,7 +9,7 @@ As of 2026-12-18.
 - Rulebook page (`/leagues/[id]/rulebook`): numbered contents, a link anchor on every rule, Copy link, and print styles for a clean handout or PDF. Members only.
 - Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
 - Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
-- Key dates (`/leagues/[id]/calendar`, nav "Key dates"): the commissioner adds the draft, trade deadline, playoffs, dues deadline, meetings or other dates; every member sees them, and the home page shows the next three under "Coming up". Needs `drizzle/0021`.
+- Key dates (`/leagues/[id]/calendar`, nav "Key dates"): the commissioner adds the draft, trade deadline, playoffs, dues deadline, meetings or other dates; every member sees them, and the home page shows the next three under "Coming up". `drizzle/0021` applied to the live database (Matt, 2026-12-18).
 - History: seasons, records, awards, recaps, season rollover.
 - Public hall of fame: the commissioner turns on a link on the History page; `/hall-of-fame/<token>` shows champions, runners-up, title counts and awards by team name to anyone with the link, with no sign-in. No member names, emails, notes, recaps or money (`src/lib/hall-of-fame.ts`). Turning it off kills the link. Needs `drizzle/0022`. The only page in the app that needs no sign-in besides sign-in, sign-up and invites.
 - New-season checklist on the league home page, commissioner only: record last season's champion, fill the roster, share the rulebook, set dues, payment instructions and prizes, post a kickoff announcement. Items tick themselves from league data; nothing is stored (`src/lib/season-checklist.ts`).
@@ -34,7 +34,6 @@ As of 2026-12-18.
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
 - Rule change votes need `drizzle/0020`. Until it is applied, the start form says so and everything else works as before.
 - The public hall of fame needs `drizzle/0022`. Until it is applied, the share card says so.
-- Key dates need `drizzle/0021`. Until it is applied, the calendar page says so and the home page leaves out "Coming up".
 - Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.
 - Rule bodies render CommonMark only: Markdown tables show as plain text (no GFM plugin).
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.
