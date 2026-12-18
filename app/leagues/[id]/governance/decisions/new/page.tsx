@@ -28,7 +28,7 @@ export default async function NewDecisionPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/governance/decisions`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/governance/decisions`)
 
   const polls = await loadPollChoices(id)
 

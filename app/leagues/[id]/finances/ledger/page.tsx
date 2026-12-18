@@ -55,7 +55,7 @@ export default async function LeagueLedgerPage({
   if (!ctx) notFound()
 
   let memberId: string | null = null
-  if (!ctx.isCommissioner) {
+  if (!ctx.canManageMoney) {
     memberId = await loadMembershipId(id, user.id)
     if (!memberId) notFound()
   }
@@ -96,9 +96,9 @@ export default async function LeagueLedgerPage({
         </Link>
       </div>
 
-      <FinancesNav leagueId={id} active="ledger" showDues={ctx.isCommissioner} />
+      <FinancesNav leagueId={id} active="ledger" showDues={ctx.canManageMoney} />
 
-      {!ctx.isCommissioner && (
+      {!ctx.canManageMoney && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           You are seeing only events about your own obligations. The full
@@ -115,7 +115,7 @@ export default async function LeagueLedgerPage({
           <p className="mt-2 text-sm text-muted-foreground">
             Obligations and payments you record appear here as a running ledger.
           </p>
-          {ctx.isCommissioner && (
+          {ctx.canManageMoney && (
             <Link
               href={`/leagues/${id}/finances/new`}
               className="mt-6 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

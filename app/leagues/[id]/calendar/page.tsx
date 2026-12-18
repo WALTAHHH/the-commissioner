@@ -67,7 +67,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
             </h2>
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                {ctx.isCommissioner
+                {ctx.canManageLeague
                   ? 'No dates yet. Add the draft first: it is the one everyone asks about.'
                   : 'No dates yet. The commissioner will add them here.'}
               </p>
@@ -75,12 +75,12 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
               <EventList
                 events={upcoming}
                 today={today}
-                canRemove={ctx.isCommissioner}
+                canRemove={ctx.canManageLeague}
               />
             )}
           </section>
 
-          {ctx.isCommissioner && (
+          {ctx.canManageLeague && (
             <section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
               <h2 className="mb-4 text-xl font-semibold text-foreground">Add a date</h2>
               <AddEventForm leagueId={id} />
@@ -90,7 +90,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
           {past.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
               <h2 className="mb-4 text-xl font-semibold text-foreground">Past</h2>
-              <EventList events={past} today={today} canRemove={ctx.isCommissioner} muted />
+              <EventList events={past} today={today} canRemove={ctx.canManageLeague} muted />
             </section>
           )}
         </>

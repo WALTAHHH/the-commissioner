@@ -16,6 +16,7 @@ import {
   slotEmailMatches,
 } from '@/src/lib/placeholder'
 import type { LeagueMemberRow, LeagueRow } from '@/src/db/rows'
+import { isAssignableRole, type AssignableRole } from '@/src/lib/member-roles'
 
 export interface RemoveMemberResult {
   error?: string
@@ -151,6 +152,91 @@ export async function removeLeagueMember(
 
   revalidatePath(`/leagues/${leagueId}/members`)
   return {}
+}
+
+// ---------------------------------------------------------------------------
+// Helper roles (decision 013)
+// ---------------------------------------------------------------------------
+
+export type SetMemberRoleResult = { error?: string; role?: AssignableRole }
+
+/**
+ * Change an active member's role. Only the league's commissioner
+ * (leagues.commissioner_id, the same check as removeLeagueMember) may do it,
+ * never a co-commissioner. The commissioner's own row cannot be changed, and
+ * nobody can be made commissioner here.
+ *
+ * formData fields: leagueId, memberId (both uuid), role.
+ */
+export async function setMemberRole(formData: FormData): Promise<SetMemberRoleResult> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'You must be signed in.' }
+
+  const leagueId = formData.get('leagueId')
+  const memberId = formData.get('memberId')
+  const role = formData.get('role')
+  if (
+    typeof leagueId !== 'string' ||
+    !UUID_REGEX.test(leagueId) ||
+    typeof memberId !== 'string' ||
+    !UUID_REGEX.test(memberId) ||
+    typeof role !== 'string'
+  ) {
+    return { error: 'Invalid request.' }
+  }
+  if (!isAssignableRole(role)) {
+    return { error: 'Pick member, co-commissioner, treasurer or guest.' }
+  }
+
+  const { data: leagueData, error: leagueError } = await db
+    .from('leagues')
+    .select('commissioner_id')
+    .eq('id', leagueId)
+    .maybeSingle()
+  if (leagueError) console.error('setMemberRole league error:', leagueError)
+  if (!leagueData) return { error: 'League not found.' }
+  if ((leagueData as unknown as Pick<LeagueRow, 'commissioner_id'>).commissioner_id !== user.id) {
+    return { error: 'Only the commissioner can change roles.' }
+  }
+
+  const { data: targetData, error: targetError } = await db
+    .from('league_members')
+    .select('role, status, user_id')
+    .eq('id', memberId)
+    .eq('league_id', leagueId)
+    .maybeSingle()
+  if (targetError) console.error('setMemberRole target error:', targetError)
+  if (!targetData) return { error: 'Member not found in this league.' }
+  const target = targetData as unknown as Pick<LeagueMemberRow, 'role' | 'status' | 'user_id'>
+  if (target.status !== 'active') return { error: 'This member is not active.' }
+  if (target.role === 'commissioner' || target.user_id === user.id) {
+    return { error: "The commissioner's role cannot be changed." }
+  }
+  if (target.role === role) return { role }
+
+  const { error: updateError } = await db
+    .from('league_members')
+    .update({ role })
+    .eq('id', memberId)
+    .eq('league_id', leagueId)
+    .eq('status', 'active')
+  if (updateError) {
+    console.error('setMemberRole update error:', updateError)
+    return { error: 'Could not change the role. Please try again.' }
+  }
+
+  await recordActivity(
+    leagueId,
+    user.id,
+    'member_role_changed',
+    `A member's role changed from ${target.role.replace('_', '-')} to ${role.replace('_', '-')}`,
+    { memberId, from: target.role, to: role },
+  )
+  revalidatePath(`/leagues/${leagueId}/members`)
+  return { role }
 }
 
 // ---------------------------------------------------------------------------

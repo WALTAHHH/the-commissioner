@@ -69,7 +69,7 @@ export default async function LeagueDuesPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/finances`)
+  if (!ctx.canManageMoney) redirect(`/leagues/${id}/finances`)
 
   const [overview, members] = await Promise.all([
     loadFinancesOverview(id),

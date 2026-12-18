@@ -24,6 +24,7 @@
  * The service-role key bypasses RLS, so this check is the only gate.
  */
 
+import { capabilities } from '@/src/lib/auth/authorize'
 import { db } from '@/src/lib/db'
 import { selectRowsWithColumnFallback } from '@/src/lib/placeholder'
 import type {
@@ -50,6 +51,10 @@ export type LeagueContext = {
   isCommissioner: boolean
   /** Visible to this viewer? (active member or commissioner) */
   isMember: boolean
+  /** Commissioner, co-commissioner or treasurer: may manage dues, payments and prizes. */
+  canManageMoney: boolean
+  /** Commissioner or co-commissioner: may manage rules, votes, history, announcements and key dates. */
+  canManageLeague: boolean
 }
 
 export type MemberRow = {
@@ -236,6 +241,10 @@ export async function loadLeagueContext(
     viewerRole: isMember ? (membership?.role ?? null) : null,
     isCommissioner,
     isMember,
+    ...capabilities({
+      isCommissioner,
+      activeRole: isMember ? (membership?.role ?? null) : null,
+    }),
   }
 }
 

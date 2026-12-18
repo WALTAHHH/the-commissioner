@@ -56,6 +56,7 @@ function setup() {
     activity_events: {
       columns: ['id', 'league_id', 'actor_id', 'event_type', 'description', 'metadata', 'created_at'],
     },
+    league_members: { columns: ['id', 'league_id', 'user_id', 'role', 'status'] },
   })
   const commissioner = { id: fakeId() }
   const member = { id: fakeId() }
@@ -91,7 +92,7 @@ async function main() {
     currentUser = member
     const r = await createLeagueEvent(initial, form({ leagueId: league.id as string, kind: 'draft', date: '2027-08-28', title: '', notes: '' }))
     assert.equal(r.ok, false)
-    assert.match(r.error ?? '', /Only the commissioner/)
+    assert.match(r.error ?? '', /Only the commissioner or a co-commissioner/)
     assert.equal(fake.tables.league_events.length, 0)
   })
 
@@ -143,6 +144,20 @@ async function main() {
     const r = await createLeagueEvent(initial, form({ leagueId: league.id as string, kind: 'other', date: '2027-08-28', title: '', notes: 'bring snacks' }))
     assert.equal(r.ok, false)
     assert.deepEqual(r.values, { kind: 'other', date: '2027-08-28', title: '', notes: 'bring snacks' })
+  })
+
+  await check('a co-commissioner can add a date; a treasurer cannot', async () => {
+    const { league } = setup()
+    const co = { id: fakeId() }
+    const treasurer = { id: fakeId() }
+    fake.seed('league_members', { league_id: league.id, user_id: co.id, role: 'co_commissioner', status: 'active' })
+    fake.seed('league_members', { league_id: league.id, user_id: treasurer.id, role: 'treasurer', status: 'active' })
+    const fields = { leagueId: league.id as string, kind: 'draft', date: '2027-08-28', title: '', notes: '' }
+    currentUser = co
+    assert.equal((await createLeagueEvent(initial, form(fields))).ok, true)
+    currentUser = treasurer
+    assert.equal((await createLeagueEvent(initial, form(fields))).ok, false)
+    assert.equal(fake.tables.league_events.length, 1)
   })
 
   await check("another league's commissioner cannot remove the date", async () => {

@@ -7,9 +7,16 @@
  * read those. Everything else is denied. Finances stay commissioner-only
  * until the per-league visibility settings are wired in.
  *
- * The role catalogue in `docs/permission-model-spec.md` (co-commissioner,
- * treasurer, rules admin, ...) and per-member overrides are not applied yet:
- * those roles act as plain members here. When they land, extend `decide`.
+ * Two helper roles from `docs/permission-model-spec.md` apply (decision 013):
+ *  - `treasurer`: everything in MONEY_ACTIONS (dues, payments, prizes,
+ *    reminders, the full finances view), plus what a member may do.
+ *  - `co_commissioner`: MONEY_ACTIONS and LEAGUE_MANAGER_ACTIONS (rules,
+ *    votes, disputes, decisions, history, announcements, key dates), plus
+ *    what a member may do. Members, invitations, roles, league settings,
+ *    rollover, integrations and hall of fame sharing stay with the
+ *    commissioner: those actions are not in either list, so they are denied.
+ * Other spec roles (rules admin, historian) and per-member overrides still
+ * act as plain members.
  *
  * Callers must pass the `leagueId` of the resource they act on (read from the
  * resource row, never from user input), so a user in league A cannot reach
@@ -48,13 +55,60 @@ const READ_ACTIONS: ReadonlySet<string> = new Set([
   'viewHistory',
 ])
 
+/** Money actions: the treasurer's job, and the co-commissioner's too. */
+export const MONEY_ACTIONS: ReadonlySet<string> = new Set([
+  'viewFinances',
+  'createObligation',
+  'recordPayment',
+  'updateObligationStatus',
+  'setPrizePlace',
+  'deletePrizePlace',
+  'createPrize',
+  'awardPrize',
+  'deletePrize',
+  'sendDueReminders',
+])
+
+/** Running the league day to day: the co-commissioner's job. */
+export const LEAGUE_MANAGER_ACTIONS: ReadonlySet<string> = new Set([
+  'createRule',
+  'updateRule',
+  'deleteRule',
+  'createPoll',
+  'closePoll',
+  'resolveDispute',
+  'recordDecision',
+  'createSeasonRecord',
+  'createAward',
+  'upsertSeasonRecap',
+  'createAnnouncement',
+  'updateAnnouncement',
+  'deleteAnnouncement',
+  'createKeyDate',
+  'deleteKeyDate',
+])
+
 /** Pure decision: no I/O. Unknown actions are denied. */
 export function decide(action: string, standing: LeagueStanding): boolean {
   if (standing.isCommissioner) return true
-  if (standing.activeRole === null) return false
+  const role = standing.activeRole
+  if (role === null) return false
   if (READ_ACTIONS.has(action)) return true
-  if (MEMBER_ACTIONS.has(action)) return standing.activeRole !== 'guest'
+  if (MEMBER_ACTIONS.has(action)) return role !== 'guest'
+  if (MONEY_ACTIONS.has(action)) return role === 'treasurer' || role === 'co_commissioner'
+  if (LEAGUE_MANAGER_ACTIONS.has(action)) return role === 'co_commissioner'
   return false
+}
+
+/** What the viewer may manage, for showing or hiding controls on pages. */
+export function capabilities(standing: LeagueStanding): {
+  canManageMoney: boolean
+  canManageLeague: boolean
+} {
+  return {
+    canManageMoney: decide('recordPayment', standing),
+    canManageLeague: decide('createRule', standing),
+  }
 }
 
 /** Loads the caller's standing in a league. Fails closed on any read error. */

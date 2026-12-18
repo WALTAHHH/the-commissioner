@@ -41,7 +41,7 @@ export default async function EditSeasonPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/history`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/history`)
 
   const [existing, members] = await Promise.all([
     loadSeasonView(id, seasonYear),

@@ -107,9 +107,42 @@ async function main() {
   await check('member may vote, raise disputes and read', () => {
     for (const a of ['castVote', 'createDispute', ...reads]) assert.equal(decide(a, member), true, a)
   })
+  const coCommish = { isCommissioner: false, activeRole: 'co_commissioner' }
+  const money = [
+    'viewFinances', 'createObligation', 'recordPayment', 'updateObligationStatus',
+    'setPrizePlace', 'deletePrizePlace', 'createPrize', 'awardPrize', 'deletePrize', 'sendDueReminders',
+  ]
+  const running = writes.filter((a) => !money.includes(a)).concat([
+    'createAnnouncement', 'updateAnnouncement', 'deleteAnnouncement', 'createKeyDate', 'deleteKeyDate',
+  ])
+  const commissionerOnly = [
+    'removeMember', 'changeMemberRole', 'createInvitation', 'updateLeague', 'rolloverSeason',
+    'connectIntegration', 'shareHallOfFame', 'deleteLeague',
+  ]
+
   await check('member may not take commissioner actions', () => {
-    for (const a of writes) assert.equal(decide(a, member), false, a)
-    for (const a of writes) assert.equal(decide(a, treasurer), false, `treasurer ${a}`)
+    for (const a of [...writes, ...money, ...running]) assert.equal(decide(a, member), false, a)
+  })
+  await check('treasurer may handle money and nothing else beyond a member', () => {
+    for (const a of money) assert.equal(decide(a, treasurer), true, `treasurer ${a}`)
+    for (const a of running) assert.equal(decide(a, treasurer), false, `treasurer ${a}`)
+    for (const a of ['castVote', 'createDispute', ...reads]) assert.equal(decide(a, treasurer), true, a)
+  })
+  await check('co-commissioner may handle money and run the league', () => {
+    for (const a of [...money, ...running, ...reads, 'castVote']) assert.equal(decide(a, coCommish), true, `co ${a}`)
+  })
+  await check('only the commissioner manages members, roles, settings and integrations', () => {
+    for (const a of commissionerOnly) {
+      assert.equal(decide(a, coCommish), false, `co ${a}`)
+      assert.equal(decide(a, treasurer), false, `treasurer ${a}`)
+      assert.equal(decide(a, commissioner), true, a)
+    }
+  })
+  await check('a guest or removed member with a helper role name gets nothing extra', () => {
+    for (const a of [...money, ...running]) {
+      assert.equal(decide(a, guest), false, a)
+      assert.equal(decide(a, none), false, a)
+    }
   })
   await check('guest may read but not vote or raise disputes', () => {
     for (const a of reads) assert.equal(decide(a, guest), true, a)

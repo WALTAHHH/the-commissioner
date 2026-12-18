@@ -30,7 +30,7 @@ export default async function NewPrizePage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/finances/prizes`)
+  if (!ctx.canManageMoney) redirect(`/leagues/${id}/finances/prizes`)
 
   const [seasonYear, members] = await Promise.all([
     loadCurrentSeasonYear(id),

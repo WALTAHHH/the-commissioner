@@ -37,7 +37,7 @@ export default async function NewAnnouncementPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/announcements`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/announcements`)
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

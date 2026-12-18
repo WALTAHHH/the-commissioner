@@ -79,7 +79,7 @@ export default async function LeagueRulesPage({
               Share or print
             </Link>
           )}
-          {ctx.isCommissioner && (
+          {ctx.canManageLeague && (
             <Link
               href={`/leagues/${id}/rules/new`}
               className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
@@ -104,7 +104,7 @@ export default async function LeagueRulesPage({
             The rulebook keeps season agreements in one place — scoring,
             trade windows, payouts.
           </p>
-          {ctx.isCommissioner && (
+          {ctx.canManageLeague && (
             <Link
               href={`/leagues/${id}/rules/new`}
               className="mt-6 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -141,7 +141,7 @@ export default async function LeagueRulesPage({
                       key={rule.id}
                       leagueId={id}
                       rule={rule}
-                      isCommissioner={ctx.isCommissioner}
+                      isCommissioner={ctx.canManageLeague}
                       openVote={openVotes.get(rule.id) ?? null}
                     />
                   ))}

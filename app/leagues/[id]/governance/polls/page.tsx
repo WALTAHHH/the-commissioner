@@ -50,7 +50,7 @@ export default async function LeaguePollsPage({
             {ctx.name} · every question put to the league
           </p>
         </div>
-        {ctx.isCommissioner && (
+        {ctx.canManageLeague && (
           <Link
             href={`/leagues/${id}/governance/polls/new`}
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"

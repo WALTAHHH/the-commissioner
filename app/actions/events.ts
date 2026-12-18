@@ -5,14 +5,15 @@
  * which gates on `loadLeagueContext`; these actions are the only writes.
  *
  * Hard rules enforced here:
- *  - Only the league's commissioner (leagues.commissioner_id, the same check
- *    announcements use) may add or remove a date.
+ *  - Only the commissioner or a co-commissioner (authorize(), decision 013)
+ *    may add or remove a date.
  *  - Removing re-reads the event's league_id from the database, never from
  *    the client, and is a soft delete (`deleted_at`).
  */
 
 import { revalidatePath } from 'next/cache'
 import { db } from '@/src/lib/db'
+import { authorize } from '@/src/lib/auth/authorize'
 import { createClient } from '@/src/utils/supabase/server'
 import { recordActivity } from '@/src/lib/activity'
 import { isUuid } from '@/src/lib/invitations'
@@ -33,15 +34,6 @@ async function requireUserId(): Promise<string | null> {
   return user?.id ?? null
 }
 
-async function isCommissionerOf(userId: string, leagueId: string): Promise<boolean> {
-  const { data, error } = await db
-    .from('leagues')
-    .select('commissioner_id')
-    .eq('id', leagueId)
-    .maybeSingle()
-  if (error || !data) return false
-  return (data as unknown as { commissioner_id: string }).commissioner_id === userId
-}
 
 const MISSING_MESSAGE =
   'Key dates need a database update before they can be saved. Ask the site owner to apply it.'
@@ -55,8 +47,8 @@ export async function createLeagueEvent(
 
   const userId = await requireUserId()
   if (!userId) return { error: 'Sign in to add a date.', ok: false }
-  if (!(await isCommissionerOf(userId, leagueId))) {
-    return { error: 'Only the commissioner can add key dates.', ok: false }
+  if (!(await authorize({ userId, leagueId, action: 'createKeyDate' }))) {
+    return { error: 'Only the commissioner or a co-commissioner can add key dates.', ok: false }
   }
 
   const values = {
@@ -104,7 +96,7 @@ export async function deleteLeagueEvent(formData: FormData): Promise<void> {
     .maybeSingle()
   if (error || !data) return
   const row = data as unknown as { id: string; league_id: string; title: string }
-  if (!(await isCommissionerOf(userId, row.league_id))) return
+  if (!(await authorize({ userId, leagueId: row.league_id, action: 'deleteKeyDate' }))) return
 
   const { error: updateError } = await db
     .from('league_events')

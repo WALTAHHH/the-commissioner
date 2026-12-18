@@ -38,7 +38,7 @@ export default async function NewRulePage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/rules`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/rules`)
 
   const categories = await loadRuleCategories(id)
 

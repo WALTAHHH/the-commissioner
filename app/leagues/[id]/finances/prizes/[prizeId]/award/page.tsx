@@ -31,7 +31,7 @@ export default async function AwardPrizePage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/finances/prizes`)
+  if (!ctx.canManageMoney) redirect(`/leagues/${id}/finances/prizes`)
 
   const prize = await loadPrize(id, prizeId)
   if (!prize) notFound()

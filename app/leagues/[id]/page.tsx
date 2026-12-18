@@ -31,6 +31,7 @@ import { getSleeperDisplayData } from '@/src/lib/integrations/sleeper/mapping'
 import ESPNStandingsCard from './components/espn-standings-card'
 import { getESPNStandingsData } from '@/src/lib/integrations/espn/standings-data'
 import SeasonChecklistCard from './components/season-checklist-card'
+import { ROLE_HELP, ROLE_LABELS, isAssignableRole } from '@/src/lib/member-roles'
 import { loadSeasonChecklist } from '@/src/lib/season-checklist'
 import ComingUpCard from './components/coming-up-card'
 import { keyDatesToday, loadLeagueEvents, splitEvents } from '@/src/lib/league-events'
@@ -100,7 +101,8 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
     description: string
     href: string
     icon: React.ReactNode
-    commissionerOnly: boolean
+    /** Who sees it: the commissioner only, anyone who runs the league, anyone who handles money, or everyone. */
+    needs: 'commissioner' | 'league' | 'money' | null
   }
   const quickActions: QuickAction[] = [
     {
@@ -108,46 +110,50 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
       description: 'Share a link to join the league',
       href: `/leagues/${id}/members`,
       icon: <UserPlus className="h-5 w-5" />,
-      commissionerOnly: true,
+      needs: 'commissioner',
     },
     {
       label: 'New announcement',
       description: 'Broadcast news to the league',
       href: `/leagues/${id}/announcements/new`,
       icon: <Megaphone className="h-5 w-5" />,
-      commissionerOnly: true,
+      needs: 'league',
     },
     {
       label: 'New poll',
       description: 'Put a question to a vote',
       href: `/leagues/${id}/governance/polls/new`,
       icon: <Scale className="h-5 w-5" />,
-      commissionerOnly: true,
+      needs: 'league',
     },
     {
       label: 'Record payment',
       description: "Log a member's dues payment",
       href: `/leagues/${id}/finances`,
       icon: <BadgeCheck className="h-5 w-5" />,
-      commissionerOnly: true,
+      needs: 'money',
     },
     {
       label: 'Edit rules',
       description: 'Update the league rulebook',
       href: `/leagues/${id}/rules`,
       icon: <BookOpen className="h-5 w-5" />,
-      commissionerOnly: true,
+      needs: 'league',
     },
     {
       label: 'View obligations',
       description: 'See who owes what',
       href: `/leagues/${id}/finances`,
       icon: <Wallet className="h-5 w-5" />,
-      commissionerOnly: false,
+      needs: null,
     },
   ]
   const visibleActions = quickActions.filter(
-    (action) => isCommissioner || !action.commissionerOnly,
+    (action) =>
+      action.needs === null ||
+      (action.needs === 'commissioner' && isCommissioner) ||
+      (action.needs === 'league' && ctx.canManageLeague) ||
+      (action.needs === 'money' && ctx.canManageMoney),
   )
 
   return (
@@ -215,14 +221,20 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
             <div>
               <p className="text-sm text-muted-foreground">Your role</p>
               <p className="mt-1 text-2xl font-bold text-foreground">
-                {isCommissioner ? 'Commissioner' : 'Member'}
+                {isCommissioner
+                  ? 'Commissioner'
+                  : ctx.viewerRole && isAssignableRole(ctx.viewerRole)
+                    ? ROLE_LABELS[ctx.viewerRole]
+                    : 'Member'}
               </p>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
             {isCommissioner
               ? 'You can invite, announce, poll, record payments, and edit the rulebook.'
-              : 'You can read the rulebook and announcements, and view your own obligations.'}
+              : ctx.viewerRole && isAssignableRole(ctx.viewerRole)
+                ? ROLE_HELP[ctx.viewerRole]
+                : 'You can read the rulebook and announcements, and view your own obligations.'}
           </p>
         </div>
       </div>

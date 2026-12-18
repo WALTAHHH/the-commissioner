@@ -86,7 +86,7 @@ export default async function LeagueHistoryPage({
             League history — champions, awards, season summaries
           </p>
         </div>
-        {ctx.isCommissioner && (
+        {ctx.canManageLeague && (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-start">
             {canImportESPN && <ImportESPNButton leagueId={id} />}
             <Link
@@ -115,7 +115,7 @@ export default async function LeagueHistoryPage({
           <p className="mt-4 text-lg font-semibold text-foreground">
             No history yet. Add your first season record.
           </p>
-          {ctx.isCommissioner && (
+          {ctx.canManageLeague && (
             <Link
               href={`/leagues/${id}/history/new`}
               className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
@@ -136,7 +136,7 @@ export default async function LeagueHistoryPage({
             <h2 className="text-xl font-bold text-foreground sm:text-2xl">
               Season {season.seasonYear}
             </h2>
-            {ctx.isCommissioner && (
+            {ctx.canManageLeague && (
               <Link
                 href={`/leagues/${id}/history/${season.seasonYear}/edit`}
                 className="inline-flex shrink-0 items-center rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted"

@@ -193,7 +193,7 @@ export default async function PollDetailPage({
               See it in the rulebook
             </Link>
           </div>
-          {ruleChangeNeedsApply && ctx.isCommissioner && (
+          {ruleChangeNeedsApply && ctx.canManageLeague && (
             <div className="mt-4 border-t border-border pt-4">
               <ApplyRuleChangeButton pollId={poll.id} />
             </div>
@@ -309,7 +309,7 @@ export default async function PollDetailPage({
           <p className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
             The voting window ended on {poll.closesAt ? formatDate(new Date(poll.closesAt)) : 'its deadline'} but
             the poll has not been closed yet, so its result is not official.
-            {ctx.isCommissioner ? ' Use “Close poll” to record the outcome.' : ''}
+            {ctx.canManageLeague ? ' Use “Close poll” to record the outcome.' : ''}
           </p>
         )}
 
@@ -321,7 +321,7 @@ export default async function PollDetailPage({
       </section>
 
       {/* Commissioner controls */}
-      {!isClosed && ctx.isCommissioner && (
+      {!isClosed && ctx.canManageLeague && (
         <section className="space-y-2 border-t border-border pt-6">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Commissioner
