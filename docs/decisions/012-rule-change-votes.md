@@ -1,4 +1,4 @@
-# 011: Rule change votes are binding Yes/No polls linked to a rule
+# 012: Rule change votes are binding Yes/No polls linked to a rule
 
 ## Context
 Matt picked "vote to change a rule" as a top feature (2026-12-18). The league already has binding polls that record a decision when they pass, and rules with an append-only version history. Changing a rule after a vote needs several rows written together (rule, version, decision, proposal status), and PostgREST has no transactions.

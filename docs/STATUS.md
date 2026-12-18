@@ -7,7 +7,7 @@ As of 2026-12-18.
 - Sign-up, sign-in, leagues, multi-league switcher, invite links, members and roles, placeholder members.
 - Rules with versions, governance (polls, votes, decisions, disputes), announcements, activity feed, league search.
 - Rulebook page (`/leagues/[id]/rulebook`): numbered contents, a link anchor on every rule, Copy link, and print styles for a clean handout or PDF. Members only.
-- Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 011).
+- Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
 - Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
 - History: seasons, records, awards, recaps, season rollover.
 - Member profile: obligations, awards, votes, activity.
