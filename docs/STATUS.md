@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-14. Last app commit on `main`: 2026-11-15.
+As of 2026-12-18.
 
 ## Built
 - Phase 0 (discovery) and Phase 1 (commissioner MVP) are built.
@@ -13,8 +13,9 @@ As of 2026-12-14. Last app commit on `main`: 2026-11-15.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 4 scripts, 56 checks (17, 6, 21, 12), all pass. Mutation checks on 2026-12-14: changing one invitation error mapping, or any of 5 rules in `authorize.ts`, makes the suite fail.
-- `npm run typecheck` and `npm run build` pass (build lists 39 pages).
+- `npm test`: 9 scripts, 93 checks, all pass. Mutation checks on 2026-12-14: changing one invitation error mapping, or any of 5 rules in `authorize.ts`, makes the suite fail.
+- `src/lib/invitation-redeem.test.ts` runs the real redeem action against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). It covers placeholder-linked invites on both the database-function path (merge) and the fallback path (claim in place).
+- `npm run typecheck` and `npm run build` pass (build lists 41 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
 
