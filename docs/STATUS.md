@@ -13,8 +13,8 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 10 plain `tsx` scripts, 106 checks, all pass (2026-12-18). The dues summary script has 13 checks.
-- `src/lib/invitation-redeem.test.ts` runs the real redeem action against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). It covers placeholder-linked invites on both the database-function path (merge) and the fallback path (claim in place).
+- `npm test`: 11 plain `tsx` scripts, 120 checks, all pass (2026-12-18). The dues summary script has 13 checks.
+- `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 42 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
@@ -22,7 +22,8 @@ As of 2026-12-18.
 ## Constraints
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 20 SQL files in `drizzle/`; `0003` and `0008` are used twice; 8 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0017`).
+- Matt applies migrations by hand. 22 SQL files in `drizzle/`; `0003` and `0008` are used twice; 10 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0019`).
+- Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.
 - The Sleeper and ESPN adapter checks need live network access; cloud sessions cannot run them.
 - Resend email needs `RESEND_API_KEY` in Vercel. Without `RESEND_FROM_EMAIL` it falls back to Resend's sandbox sender, which cannot reach arbitrary recipients.

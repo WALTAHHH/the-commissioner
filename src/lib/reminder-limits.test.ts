@@ -4,7 +4,7 @@
  *   npx tsx src/lib/reminder-limits.test.ts
  */
 import assert from 'node:assert/strict'
-import { REMINDER_LEAGUE_DAILY_CAP, reminderGate } from './reminder-limits'
+import { REMINDER_LEAGUE_DAILY_CAP, readReminderReservation, reminderGate } from './reminder-limits'
 
 let passed = 0
 function check(name: string, fn: () => void) {
@@ -37,6 +37,42 @@ check('malformed metadata counts toward the cap but not the cooldown', () => {
   assert.deepEqual(reminderGate(A, [null, 'x', 42, {}]), { ok: true })
   const recent = Array.from({ length: REMINDER_LEAGUE_DAILY_CAP }, () => null)
   assert.deepEqual(reminderGate(A, recent), { ok: false, reason: 'league_cap' })
+})
+
+const EVENT = '33333333-3333-3333-3333-333333333333'
+check('reservation: reserved row with an event id', () => {
+  assert.deepEqual(
+    readReminderReservation({ data: [{ status: 'reserved', event_id: EVENT }], error: null }),
+    { kind: 'reserved', eventId: EVENT },
+  )
+})
+check('reservation: reserved without an event id is an error (send nothing)', () => {
+  assert.deepEqual(
+    readReminderReservation({ data: [{ status: 'reserved', event_id: null }], error: null }),
+    { kind: 'error' },
+  )
+})
+check('reservation: cooldown and league_cap are limits', () => {
+  for (const status of ['cooldown', 'league_cap'] as const) {
+    assert.deepEqual(
+      readReminderReservation({ data: [{ status, event_id: null }], error: null }),
+      { kind: 'limited', reason: status },
+    )
+  }
+})
+check('reservation: missing function (PGRST202 or 42883) falls back', () => {
+  for (const code of ['PGRST202', '42883']) {
+    assert.deepEqual(readReminderReservation({ data: null, error: { code } }), { kind: 'missing' })
+  }
+})
+check('reservation: any other error, empty or unknown answer sends nothing', () => {
+  assert.deepEqual(readReminderReservation({ data: null, error: { code: '57014' } }), { kind: 'error' })
+  assert.deepEqual(readReminderReservation({ data: [], error: null }), { kind: 'error' })
+  assert.deepEqual(readReminderReservation({ data: null, error: null }), { kind: 'error' })
+  assert.deepEqual(
+    readReminderReservation({ data: [{ status: 'surprise', event_id: EVENT }], error: null }),
+    { kind: 'error' },
+  )
 })
 
 console.log(`reminder-limits: ${passed} checks passed`)
