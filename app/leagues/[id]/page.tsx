@@ -28,6 +28,8 @@ import {
 } from 'lucide-react'
 import SleeperSyncedCard from './components/integrations-section'
 import { getSleeperDisplayData } from '@/src/lib/integrations/sleeper/mapping'
+import ESPNStandingsCard from './components/espn-standings-card'
+import { getESPNStandingsData } from '@/src/lib/integrations/espn/standings-data'
 
 export const dynamic = 'force-dynamic'
 
@@ -73,7 +75,10 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   // Optional/additive: null renders the plain placeholder (graceful degrade).
   // Dashboard only shows league-level summary; member matching runs on the
   // members page with the full roster, so no match list here.
-  const sleeper = await getSleeperDisplayData(id)
+  const [sleeper, espnStandings] = await Promise.all([
+    getSleeperDisplayData(id),
+    getESPNStandingsData(id),
+  ])
 
   // The six commissioner quick actions (see t_1e1fa9a6). Each points at an
   // existing route; "Record payment" and "View obligations" both open the
@@ -314,10 +319,13 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
         )}
       </div>
 
+      {/* Standings from the last ESPN sync, when there is one */}
+      {espnStandings && <ESPNStandingsCard leagueId={id} data={espnStandings} />}
+
       {/* Integrations — Sleeper sync card only when connected + synced */}
       {sleeper ? (
         <SleeperSyncedCard data={sleeper} />
-      ) : (
+      ) : espnStandings ? null : (
         <div className="rounded-2xl border border-border bg-card p-8">
           <h2 className="mb-4 text-xl font-semibold text-foreground">
             Integrations

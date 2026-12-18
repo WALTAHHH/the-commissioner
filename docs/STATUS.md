@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-14. Last app commit on `main`: 2026-11-15.
+As of 2026-12-18.
 
 ## Built
 - Phase 0 (discovery) and Phase 1 (commissioner MVP) are built.
@@ -10,10 +10,11 @@ As of 2026-12-14. Last app commit on `main`: 2026-11-15.
 - History: seasons, records, awards, recaps, season rollover.
 - Member profile: obligations, awards, votes, activity.
 - Phase 2 (integrations) in part: Sleeper and ESPN import, team matching, provider roles shown in the UI.
+- League dashboard shows ESPN standings and the current week's games, read from the last successful ESPN sync (no live ESPN call on page view).
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 4 scripts, 56 checks (17, 6, 21, 12), all pass. Mutation checks on 2026-12-14: changing one invitation error mapping, or any of 5 rules in `authorize.ts`, makes the suite fail.
+- `npm test`: 9 scripts, 95 checks, all pass.
 - `npm run typecheck` and `npm run build` pass (build lists 39 pages).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
