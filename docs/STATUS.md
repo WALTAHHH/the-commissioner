@@ -10,6 +10,7 @@ As of 2026-12-18.
 - Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
 - Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
 - History: seasons, records, awards, recaps, season rollover.
+- New-season checklist on the league home page, commissioner only: record last season's champion, fill the roster, share the rulebook, set dues, payment instructions and prizes, post a kickoff announcement. Items tick themselves from league data; nothing is stored (`src/lib/season-checklist.ts`).
 - Member profile: obligations, awards, votes, activity.
 - Phase 2 (integrations) in part: Sleeper and ESPN import, team matching, provider roles shown in the UI.
 - League dashboard shows ESPN standings and the current week's games, read from the last successful ESPN sync (no live ESPN call on page view). The sync picks the week from ESPN's current matchup period, so two-week playoff rounds show their games.
@@ -18,7 +19,7 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 16 plain `tsx` scripts, 171 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21.
+- `npm test`: 17 plain `tsx` scripts, 181 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 10.
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.
