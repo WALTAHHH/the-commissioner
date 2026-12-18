@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Pencil, Trash2, History, X, Check, Vote } from 'lucide-react'
 import { updateRule, deleteRule } from '@/app/actions/rules'
 import type { RuleView } from '@/src/lib/rules'
+import type { PendingRuleVote } from '@/src/lib/rule-votes'
 import MarkdownBody from '@/src/components/markdown-body'
 import { formatDate } from '@/src/lib/display'
 import { Field } from '@/components/ui/field'
@@ -31,13 +32,13 @@ export default function RuleCard({
   leagueId,
   rule,
   isCommissioner,
-  openVotePollId,
+  openVote,
 }: {
   leagueId: string
   rule: RuleView
   isCommissioner: boolean
-  /** The open vote to change this rule, if any (rule-votes, 0020). */
-  openVotePollId: string | null
+  /** The pending vote to change this rule, if any (rule-votes, 0020). */
+  openVote: PendingRuleVote | null
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -108,13 +109,13 @@ export default function RuleCard({
             <h3 className="text-lg font-semibold tracking-tight text-foreground">
               {rule.title}
             </h3>
-            {openVotePollId && (
+            {openVote && (
               <Link
-                href={`/leagues/${leagueId}/governance/polls/${openVotePollId}`}
+                href={`/leagues/${leagueId}/governance/polls/${openVote.pollId}`}
                 className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/15"
               >
                 <Vote className="h-3.5 w-3.5" aria-hidden="true" />
-                Vote open
+                {openVote.pollOpen ? 'Vote open' : 'Change waiting'}
               </Link>
             )}
             {isCommissioner && !rule.isPublished && (
@@ -130,7 +131,7 @@ export default function RuleCard({
 
         {isCommissioner && !editing && (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {!openVotePollId && (
+            {!openVote && (
               <Link
                 href={`/leagues/${leagueId}/rules/${rule.id}/vote`}
                 className="inline-flex items-center rounded-lg border border-border bg-transparent px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted"

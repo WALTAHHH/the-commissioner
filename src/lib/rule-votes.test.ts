@@ -62,10 +62,7 @@ function createRuleChangePoll(args: Record<string, unknown>, db: FakeSupabase) {
   )
   if (!rule) return out('rule_not_found')
   const openVote = db.tables.rule_change_proposals.some(
-    (p) =>
-      p.rule_id === args.p_rule_id &&
-      p.status === 'pending' &&
-      db.tables.polls.some((po) => po.id === p.poll_id && po.status === 'open'),
+    (p) => p.rule_id === args.p_rule_id && p.status === 'pending',
   )
   if (openVote) return out('vote_open')
   const poll = db.seed('polls', {
@@ -303,7 +300,7 @@ async function main() {
     const f = setup()
     await startRuleVote(f.rule.id as string, proposal)
     const second = await startRuleVote(f.rule.id as string, { ...proposal, proposedBody: 'Week 11.' })
-    assert.match(second.error ?? '', /already has a vote open/)
+    assert.match(second.error ?? '', /already has a vote in progress/)
     assert.equal(fake.tables.polls.length, 1)
   })
 
@@ -443,6 +440,71 @@ async function main() {
     const retry = await applyPassedRuleChange(pollId!)
     assert.match(retry.error ?? '', /Only the commissioner/)
     assert.equal(applyCalls, 0)
+  })
+
+  await check('a passed change waiting to be applied blocks a new vote on the rule', async () => {
+    const f = setup()
+    const { pollId } = await startRuleVote(f.rule.id as string, proposal)
+    vote(f, pollId!, ['yes', 'yes'])
+    failApply = true
+    await closePoll(pollId!)
+    failApply = false
+    const second = await startRuleVote(f.rule.id as string, { ...proposal, proposedBody: 'Week 11.' })
+    assert.match(second.error ?? '', /waiting to be applied/)
+    assert.equal(fake.tables.polls.length, 1)
+  })
+
+  await check('a failed vote left pending is rejected by the retry, which unblocks the rule', async () => {
+    const f = setup()
+    const { pollId } = await startRuleVote(f.rule.id as string, proposal)
+    vote(f, pollId!, ['no', 'no'])
+    fake.tables.polls.find((p) => p.id === pollId)!.status = 'closed'
+    await applyPassedRuleChange(pollId!)
+    assert.equal(fake.tables.rule_change_proposals[0].status, 'rejected')
+    const next = await startRuleVote(f.rule.id as string, proposal)
+    assert.ok(next.pollId)
+  })
+
+  await check('a creator who is no longer commissioner can close the poll but not change the rule', async () => {
+    const f = setup()
+    const { pollId } = await startRuleVote(f.rule.id as string, proposal)
+    vote(f, pollId!, ['yes', 'yes', 'yes'])
+    // Demote: someone else becomes commissioner, the creator is a plain member.
+    f.league.commissioner_id = f.members[3].user.id
+    fake.tables.league_members.find((m) => m.user_id === f.commissioner.id)!.role = 'member'
+    const result = await closePoll(pollId!)
+    assert.equal(result.error, undefined)
+    assert.equal(applyCalls, 0)
+    assert.equal(f.rule.body, 'Trades close after week 10.')
+    assert.equal(fake.tables.rule_change_proposals[0].status, 'pending')
+    assert.equal(fake.tables.decisions.length, 0)
+    // The new commissioner can apply it.
+    currentUser = f.members[3].user
+    const retry = await applyPassedRuleChange(pollId!)
+    assert.ok(retry.decisionId)
+    assert.equal(f.rule.body, 'Trades close after week 12.')
+  })
+
+  await check('if the proposal read fails, the poll is not closed', async () => {
+    const f = setup()
+    const { pollId } = await startRuleVote(f.rule.id as string, proposal)
+    vote(f, pollId!, ['yes', 'yes'])
+    const realFrom = fake.from.bind(fake)
+    ;(fake as unknown as { from: unknown }).from = (table: string) =>
+      table === 'rule_change_proposals'
+        ? {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: null, error: { code: '57014', message: 'timeout' } }),
+              }),
+            }),
+          }
+        : realFrom(table)
+    const result = await closePoll(pollId!)
+    ;(fake as unknown as { from: unknown }).from = realFrom
+    assert.match(result.error ?? '', /Failed to close poll/)
+    assert.equal(fake.tables.polls.find((p) => p.id === pollId)!.status, 'open')
+    assert.equal(fake.tables.decisions.length, 0)
   })
 
   await check('a rule deleted during the vote is not changed', async () => {

@@ -16,7 +16,7 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 13 plain `tsx` scripts, 145 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 17.
+- `npm test`: 13 plain `tsx` scripts, 149 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21.
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 44 routes).
 - `npm run lint`: not set up.
@@ -28,6 +28,7 @@ As of 2026-12-18.
 - Matt applies migrations by hand. 23 SQL files in `drizzle/`; `0003` and `0008` are used twice; 10 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0020`).
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
 - Rule change votes need `drizzle/0020`. Until it is applied, the start form says so and everything else works as before.
+- Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.
 - Rule bodies render CommonMark only: Markdown tables show as plain text (no GFM plugin).
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.
 - The Sleeper and ESPN adapter checks need live network access; cloud sessions cannot run them.

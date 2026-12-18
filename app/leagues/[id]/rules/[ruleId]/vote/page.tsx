@@ -37,7 +37,7 @@ export default async function StartRuleVotePage({
 
   const [rule, openVotes] = await Promise.all([loadRule(id, ruleId), loadOpenRuleVotes(id)])
   if (!rule) notFound()
-  const openPollId = openVotes.get(rule.id) ?? null
+  const openPollId = openVotes.get(rule.id)?.pollId ?? null
 
   return (
     <div className="space-y-8">
@@ -63,7 +63,7 @@ export default async function StartRuleVotePage({
       {openPollId ? (
         <div className="mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card p-5">
           <p className="text-sm text-foreground">
-            “{rule.title}” already has a vote open.
+            “{rule.title}” already has a vote in progress, or a passed change waiting to be applied.
           </p>
           <Link
             href={`/leagues/${id}/governance/polls/${openPollId}`}

@@ -25,6 +25,7 @@ import {
   isMissingSchema,
   RULE_VOTES_NOT_READY,
   loadRuleChangeForPoll,
+  rejectRuleChange,
   ruleChangeDecisionText,
   ruleChangePasses,
 } from '@/src/lib/rule-votes'
@@ -146,7 +147,10 @@ export async function startRuleVote(
     | { status?: string; poll_id?: string | null }
     | null
   if (row?.status === 'vote_open') {
-    return { error: 'This rule already has a vote open. Close that one first.' }
+    return {
+      error:
+        'This rule already has a vote in progress, or a passed change waiting to be applied. Finish that one first.',
+    }
   }
   if (row?.status === 'rule_not_found') return { error: 'Rule not found.' }
   if (row?.status !== 'created' || !row.poll_id) {
@@ -210,7 +214,11 @@ export async function applyPassedRuleChange(
     winningOptionId: outcome.winningOption?.id ?? null,
     yesOptionId: proposal.yesOptionId,
   })
-  if (!passes) return { error: 'The vote did not pass, so the rule stays as it is.' }
+  if (!passes) {
+    // A lost reject at close would otherwise block new votes on this rule.
+    await rejectRuleChange(pollId)
+    return { error: 'The vote did not pass, so the rule stays as it is.' }
+  }
 
   const text = ruleChangeDecisionText({
     previousTitle: proposal.previousTitle,

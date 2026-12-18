@@ -110,11 +110,15 @@ export function ruleChangeDecisionText({
   }
 }
 
-/** The proposal behind a poll, or null (no proposal, other league, or no 0020). */
-export async function loadRuleChangeForPoll(
+/**
+ * The proposal behind a poll. `failed` is true when the read itself failed
+ * (anything but "0020 not applied"), so a caller that writes can stop rather
+ * than treat a rule vote as an ordinary poll.
+ */
+export async function readRuleChangeForPoll(
   leagueId: string,
   pollId: string,
-): Promise<RuleChangeView | null> {
+): Promise<{ proposal: RuleChangeView | null; failed: boolean }> {
   const { data, error } = await db
     .from('rule_change_proposals')
     .select(PROPOSAL_COLUMNS)
@@ -122,20 +126,36 @@ export async function loadRuleChangeForPoll(
     .maybeSingle()
 
   if (error) {
-    if (!isMissingSchema(error)) console.error('loadRuleChangeForPoll error:', error)
-    return null
+    if (isMissingSchema(error)) return { proposal: null, failed: false }
+    console.error('readRuleChangeForPoll error:', error)
+    return { proposal: null, failed: true }
   }
   const row = data as unknown as RuleChangeProposalRow | null
-  if (!row || row.league_id !== leagueId) return null
-  return toView(row)
+  if (!row || row.league_id !== leagueId) return { proposal: null, failed: false }
+  return { proposal: toView(row), failed: false }
+}
+
+/** The proposal behind a poll, or null (none, other league, no 0020, or a failed read). */
+export async function loadRuleChangeForPoll(
+  leagueId: string,
+  pollId: string,
+): Promise<RuleChangeView | null> {
+  return (await readRuleChangeForPoll(leagueId, pollId)).proposal
+}
+
+export type PendingRuleVote = {
+  pollId: string
+  /** false: the poll is closed but its passed change is not applied yet. */
+  pollOpen: boolean
 }
 
 /**
- * Rules with a vote still open, as rule id -> poll id. Used by the rules page
- * to show "Vote open" and to hide "Start a vote" while one runs.
+ * Rules with a pending proposal, as rule id -> its poll. Used by the rules
+ * page to show "Vote open" (or "Change waiting") and to hide "Start a vote":
+ * the database refuses a second proposal while one is pending.
  */
-export async function loadOpenRuleVotes(leagueId: string): Promise<Map<string, string>> {
-  const result = new Map<string, string>()
+export async function loadOpenRuleVotes(leagueId: string): Promise<Map<string, PendingRuleVote>> {
+  const result = new Map<string, PendingRuleVote>()
   const { data, error } = await db
     .from('rule_change_proposals')
     .select('rule_id, poll_id')
@@ -151,17 +171,15 @@ export async function loadOpenRuleVotes(leagueId: string): Promise<Map<string, s
 
   const { data: pollData, error: pollError } = await db
     .from('polls')
-    .select('id')
+    .select('id, status')
     .in('id', pending.map((p) => p.poll_id))
-    .eq('status', 'open')
 
-  if (pollError) {
-    console.error('loadOpenRuleVotes polls error:', pollError)
-    return result
-  }
-  const openPollIds = new Set(((pollData ?? []) as unknown as Array<{ id: string }>).map((p) => p.id))
+  if (pollError) console.error('loadOpenRuleVotes polls error:', pollError)
+  const statusById = new Map(
+    ((pollData ?? []) as unknown as Array<{ id: string; status: string }>).map((p) => [p.id, p.status]),
+  )
   for (const p of pending) {
-    if (openPollIds.has(p.poll_id)) result.set(p.rule_id, p.poll_id)
+    result.set(p.rule_id, { pollId: p.poll_id, pollOpen: statusById.get(p.poll_id) === 'open' })
   }
   return result
 }

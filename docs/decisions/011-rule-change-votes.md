@@ -5,9 +5,11 @@ Matt picked "vote to change a rule" as a top feature (2026-12-18). The league al
 
 ## Decision
 - A new table, `rule_change_proposals` (`drizzle/0020`), links one poll to one rule and keeps the text before the vote and the proposed text.
-- `create_rule_change_poll` writes the poll, its two options ("Yes, change the rule", "No, keep it as it is") and the proposal in one transaction. A per-rule lock refuses a second vote while one is open.
+- `create_rule_change_poll` writes the poll, its two options ("Yes, change the rule", "No, keep it as it is") and the proposal in one transaction. A per-rule lock refuses a second proposal while one is pending: an open vote, or a passed change not yet applied (applying it later would overwrite a newer change).
 - When `closePoll` closes such a poll and Yes wins and meets the threshold, `apply_rule_change` updates the rule, appends a rule version, records the decision and marks the proposal applied, in one transaction and at most once. If Yes does not pass, the proposal is marked rejected and the usual decision logic runs.
-- If the apply call fails at close, the proposal stays pending and the poll page offers the commissioner "Apply the change", which re-checks the result first.
+- The rule is changed at close only when the caller holds the `closePoll` permission. A poll creator who has lost it may still close the poll, but the change waits for the commissioner.
+- If the proposal cannot be read, `closePoll` stops before closing the poll.
+- If the apply call fails at close, the proposal stays pending and the poll page offers the commissioner "Apply the change", which re-checks the result first, and marks a vote that did not pass as rejected.
 - Starting a vote uses the existing commissioner-only `createPoll` permission, and the retry uses `closePoll`. No permission changed.
 - Both functions are `SECURITY DEFINER`, callable by `service_role` only. The table is server only (RLS on, no policies, no grants to anon or authenticated).
 - Until 0020 is applied, rule reads return "no proposal" and the start form says the database needs an update. Every other page works as before.

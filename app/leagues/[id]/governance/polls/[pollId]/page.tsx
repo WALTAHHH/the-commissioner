@@ -77,9 +77,8 @@ export default async function PollDetailPage({
   const userChoice = poll.options.find((o) => o.id === poll.userVoteOptionId)
   // A closed rule vote that passed but whose change is still pending: the
   // apply step failed when the poll closed, so the commissioner can retry.
-  const ruleChangeNeedsApply =
+  const ruleChangeYesPassed =
     ruleChange !== null &&
-    ruleChange.status === 'pending' &&
     outcome !== null &&
     ruleChangePasses({
       type: poll.type,
@@ -87,6 +86,7 @@ export default async function PollDetailPage({
       winningOptionId: outcome.winningOption?.id ?? null,
       yesOptionId: ruleChange.yesOptionId,
     })
+  const ruleChangeNeedsApply = ruleChangeYesPassed && ruleChange?.status === 'pending'
 
   return (
     <div className="space-y-6">
@@ -160,7 +160,9 @@ export default async function PollDetailPage({
                   ruleChange.resolvedAt ? ` (since ${formatDate(new Date(ruleChange.resolvedAt))})` : ''
                 }.`
               : ruleChange.status === 'rejected'
-                ? 'Yes did not pass, so the rule stays as it was.'
+                ? ruleChangeYesPassed
+                  ? 'Yes passed, but the rule was deleted while the vote ran, so nothing changed.'
+                  : 'Yes did not pass, so the rule stays as it was.'
                 : ruleChangeNeedsApply
                   ? 'Yes passed, but the change has not been applied to the rulebook yet.'
                   : isClosed

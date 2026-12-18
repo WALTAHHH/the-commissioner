@@ -17,7 +17,7 @@ import { authorize } from '@/src/lib/auth/authorize'
 import { recordActivity } from '@/src/lib/activity'
 import {
   applyRuleChangeInDatabase,
-  loadRuleChangeForPoll,
+  readRuleChangeForPoll,
   rejectRuleChange,
   ruleChangeDecisionText,
   ruleChangePasses,
@@ -509,6 +509,13 @@ export async function closePoll(pollId: string): Promise<ClosePollResult> {
     }
   }
 
+  // Read any rule change behind this poll before closing it, so a failed
+  // read stops here instead of closing a rule vote as an ordinary poll.
+  const ruleChangeRead = await readRuleChangeForPoll(poll.league_id, pollId)
+  if (ruleChangeRead.failed) {
+    return { error: 'Failed to close poll. Try again.' }
+  }
+
   // Calculate vote counts per option.
   const { data: votesData, error: votesError } = await db
     .from('poll_votes')
@@ -576,13 +583,14 @@ export async function closePoll(pollId: string): Promise<ClosePollResult> {
   }
 
   // A rule change vote (0020): when "Yes" passes, apply the new rule text
-  // and record the decision in one database call. If that call fails, the
+  // and record the decision in one database call. If that call fails (or the
+  // caller closed it only as the poll's creator), the
   // proposal stays pending and the poll page offers the commissioner "Apply
   // the change" to retry. When "Yes" does not pass, the proposal is marked
   // rejected and the usual decision logic below runs (a winning "No" that
   // meets a binding threshold is recorded like any other poll result).
   let decisionId: string | undefined
-  const ruleChange = await loadRuleChangeForPoll(poll.league_id, pollId)
+  const ruleChange = ruleChangeRead.proposal
   const pendingRuleChange = ruleChange?.status === 'pending' ? ruleChange : null
   const ruleChangePassed =
     pendingRuleChange !== null &&
@@ -593,7 +601,10 @@ export async function closePoll(pollId: string): Promise<ClosePollResult> {
       yesOptionId: pendingRuleChange.yesOptionId,
     })
 
-  if (pendingRuleChange && ruleChangePassed) {
+  // Changing a rule needs the closePoll permission itself; the creator
+  // fallback above may close the poll but leaves a passed change pending for
+  // the commissioner's "Apply the change".
+  if (pendingRuleChange && ruleChangePassed && isAuthorized) {
     const text = ruleChangeDecisionText({
       previousTitle: pendingRuleChange.previousTitle,
       proposedTitle: pendingRuleChange.proposedTitle,
@@ -616,7 +627,7 @@ export async function closePoll(pollId: string): Promise<ClosePollResult> {
         { ruleId: pendingRuleChange.ruleId, pollId, bodyChanged: true },
       )
     }
-  } else if (pendingRuleChange) {
+  } else if (pendingRuleChange && !ruleChangePassed) {
     await rejectRuleChange(pollId)
   }
 

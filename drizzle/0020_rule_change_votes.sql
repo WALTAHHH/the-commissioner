@@ -11,8 +11,8 @@
 -- Two functions, both SECURITY DEFINER taking the actor id as an argument,
 -- so EXECUTE is for service_role only (as 0015 and 0019):
 --  * create_rule_change_poll: poll + Yes/No options + proposal, atomically.
---    Refuses ('vote_open') when the rule already has a pending proposal
---    whose poll is still open, under a per-rule lock.
+--    Refuses ('vote_open') while the rule has any pending proposal, under a
+--    per-rule lock.
 --  * apply_rule_change: applies a pending proposal once. Returns 'applied'
 --    with the decision id, 'not_pending' when it was already resolved, or
 --    'rule_deleted' when the rule was deleted while the vote ran.
@@ -96,13 +96,14 @@ BEGIN
         RETURN;
     END IF;
 
+    -- Any pending proposal blocks a new one: an open vote, or a closed vote
+    -- whose passed change still waits to be applied (applying it later would
+    -- overwrite a newer change).
     IF EXISTS (
         SELECT 1
           FROM rule_change_proposals p
-          JOIN polls po ON po.id = p.poll_id
          WHERE p.rule_id = p_rule_id
            AND p.status = 'pending'
-           AND po.status = 'open'
     ) THEN
         status := 'vote_open';
         RETURN NEXT;

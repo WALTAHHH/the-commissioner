@@ -142,7 +142,7 @@ export default async function LeagueRulesPage({
                       leagueId={id}
                       rule={rule}
                       isCommissioner={ctx.isCommissioner}
-                      openVotePollId={openVotes.get(rule.id) ?? null}
+                      openVote={openVotes.get(rule.id) ?? null}
                     />
                   ))}
                 </div>
