@@ -18,6 +18,7 @@ import {
 } from '@/app/actions/announcements'
 import type { AnnouncementView } from '@/src/lib/announcements'
 import MarkdownBody from '@/src/components/markdown-body'
+import EmailMembersButton from '@/src/components/email-members-button'
 import { formatDate } from '@/src/lib/display'
 import { cn } from 'cn'
 
@@ -40,9 +41,12 @@ import { cn } from 'cn'
 export default function AnnouncementCard({
   announcement,
   isCommissioner,
+  emailed = null,
 }: {
   announcement: AnnouncementView
   isCommissioner: boolean
+  /** true/false once 0024 is applied; null hides the email control. */
+  emailed?: boolean | null
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -325,6 +329,12 @@ export default function AnnouncementCard({
 
       {!editing && error && (
         <p className="mt-3 text-sm text-destructive">{error}</p>
+      )}
+
+      {isCommissioner && !editing && emailed !== null && (
+        <div className="mt-4 border-t border-border pt-3">
+          <EmailMembersButton kind="announcement" id={announcement.id} emailed={emailed} />
+        </div>
       )}
     </article>
   )

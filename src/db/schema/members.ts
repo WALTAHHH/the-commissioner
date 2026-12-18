@@ -63,6 +63,8 @@ export const leagueMembers = pgTable(
     role: text('role').notNull().default('member'),
     teamName: text('team_name'),
     status: text('status').notNull().default('active'),
+    /** Member's own switch for announcement and poll emails (0024). */
+    emailUpdates: boolean('email_updates').notNull().default(true),
     isPlaceholder: boolean('is_placeholder').notNull().default(false),
     placeholderName: text('placeholder_name'),
     placeholderEmail: text('placeholder_email'),

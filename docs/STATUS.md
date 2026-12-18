@@ -7,6 +7,7 @@ As of 2026-12-18.
 - Sign-up, sign-in, leagues, multi-league switcher, invite links, members and roles, placeholder members.
 - Helper roles (decision 013): the commissioner sets a member to co-commissioner, treasurer, member or guest on the Members page. A treasurer handles dues, payments, prizes and reminders; a co-commissioner does that plus rules, votes, disputes, history, announcements and key dates. Members, roles, settings, payment instructions, rollover, integrations and hall of fame sharing stay with the commissioner. Needs `drizzle/0023` (a rejoining member comes back as a plain member).
 - Rules with versions, governance (polls, votes, decisions, disputes), announcements, activity feed, league search.
+- Email members (decision 014): the commissioner or a co-commissioner presses "Email members" on an announcement or an open poll. Each active member gets their own email (never the sender), once per item. Members switch these emails off for themselves on the Announcements page. Needs `drizzle/0024`; until then the button and switch stay hidden.
 - Rulebook page (`/leagues/[id]/rulebook`): numbered contents, a link anchor on every rule, Copy link, and print styles for a clean handout or PDF. Members only.
 - Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
 - Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
@@ -22,7 +23,7 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 22 plain `tsx` scripts, 237 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 12. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
+- `npm test`: 24 plain `tsx` scripts, 256 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 12, the member email scripts 8 and 11. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.

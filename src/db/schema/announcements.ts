@@ -41,6 +41,8 @@ export const announcements = pgTable(
     title: text('title').notNull(),
     body: text('body').notNull(), // markdown, rendered client-safe
     isPinned: boolean('is_pinned').notNull().default(false),
+    /** When it was emailed to members (0024); NULL if never. */
+    emailedAt: timestamp('emailed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

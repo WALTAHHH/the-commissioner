@@ -49,6 +49,8 @@ export const polls = pgTable(
       .notNull(),
     closesAt: timestamp('closes_at', { withTimezone: true }),
     closedAt: timestamp('closed_at', { withTimezone: true }),
+    /** When it was emailed to members (0024); NULL if never. */
+    emailedAt: timestamp('emailed_at', { withTimezone: true }),
   },
   (table) => [
     index('polls_league_id_idx').on(table.leagueId),

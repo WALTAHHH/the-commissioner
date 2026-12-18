@@ -39,6 +39,20 @@ export type AnnouncementEmailParams = {
   body: string
 }
 
+export type PollOpenedEmailParams = {
+  memberName: string
+  leagueName: string
+  pollTitle: string
+  description: string | null
+  closesAt: string | Date | null
+  /** Absolute link to the poll, or null when no public origin is known. */
+  url: string | null
+}
+
+/** Footer line on member update emails. */
+export const UPDATES_FOOTER =
+  'To stop announcement and poll emails, turn off "Email me" on the Announcements page.'
+
 export type VoteReminderEmailParams = {
   memberName: string
   leagueName: string
@@ -100,10 +114,13 @@ function layout({
   leagueName,
   heading,
   body,
+  footerNote,
 }: {
   leagueName: string
   heading: string
   body: string
+  /** Extra footer line, such as how to turn these emails off. */
+  footerNote?: string
 }): string {
   const safeLeague = escapeHtml(leagueName)
   return `<!DOCTYPE html>
@@ -135,7 +152,7 @@ ${body}
             </tr>
             <tr>
               <td style="padding: 0 32px 28px;">
-                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #a1a1aa; border-top: 1px solid #e4e4e7; padding-top: 16px;">You are receiving this because you are a member of ${safeLeague} on The Commissioner.</p>
+                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #a1a1aa; border-top: 1px solid #e4e4e7; padding-top: 16px;">You are receiving this because you are a member of ${safeLeague} on The Commissioner.${footerNote ? ` ${escapeHtml(footerNote)}` : ''}</p>
               </td>
             </tr>
           </table>
@@ -189,11 +206,35 @@ export function announcementEmail({
   leagueName,
   title,
   body,
-}: AnnouncementEmailParams): string {
+  url = null,
+}: AnnouncementEmailParams & { url?: string | null }): string {
   const content = `<p style="margin: 0 0 16px;">Hi ${escapeHtml(memberName)},</p>
-<p style="margin: 0;">${escapeMultiline(body)}</p>`
+<p style="margin: 0;">${escapeMultiline(body)}</p>${linkButton(url, 'Open in The Commissioner')}`
 
-  return layout({ leagueName, heading: title, body: content })
+  return layout({ leagueName, heading: title, body: content, footerNote: UPDATES_FOOTER })
+}
+
+/** A plain link button, only for http(s) URLs. */
+function linkButton(url: string | null, label: string): string {
+  if (!url || !/^https?:\/\//.test(url)) return ''
+  return `<p style="margin: 20px 0 0;"><a href="${escapeHtml(url)}" style="display: inline-block; padding: 10px 16px; background-color: #18181b; color: #ffffff; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none;">${escapeHtml(label)}</a></p>`
+}
+
+/** A new poll is open: title, optional description, closing time, link. */
+export function pollOpenedEmail({
+  memberName,
+  leagueName,
+  pollTitle,
+  description,
+  closesAt,
+  url,
+}: PollOpenedEmailParams): string {
+  const body = `<p style="margin: 0 0 16px;">Hi ${escapeHtml(memberName)},</p>
+<p style="margin: 0 0 16px;">There is a new vote in <strong style="color: #18181b;">${escapeHtml(leagueName)}</strong>:</p>
+<div style="padding: 14px 16px; background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 8px; font-size: 15px; font-weight: 600; color: #18181b; margin: 0 0 16px;">${escapeHtml(pollTitle)}</div>
+${description ? `<p style="margin: 0 0 16px;">${escapeMultiline(description)}</p>` : ''}${closesAt ? `<p style="margin: 0;">Voting closes <strong style="color: #18181b;">${escapeHtml(formatWhen(closesAt))}</strong>.</p>` : ''}${linkButton(url, 'Vote now')}`
+
+  return layout({ leagueName, heading: 'New vote', body, footerNote: UPDATES_FOOTER })
 }
 
 /**

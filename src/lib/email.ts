@@ -2,8 +2,8 @@
  * Transactional email transport (Resend).
  *
  * Server-only — never import from a client component. This is infrastructure
- * for the notification features (dues reminders, announcements, vote
- * reminders); no production code sends mail through it yet. Callers compose
+ * for the notification features: dues reminders, and announcement and new
+ * poll emails (app/actions/notify.ts). Callers compose
  * HTML with `src/lib/email-templates.ts` and hand it to `sendEmail`.
  *
  * ## Why lazy
@@ -108,4 +108,40 @@ export async function sendEmail({
   }
 
   return { id: data.id }
+}
+
+export type BatchEmail = { to: string; subject: string; html: string }
+
+/**
+ * Send many separate emails (one recipient each, so nobody sees another
+ * member's address) through Resend's batch endpoint, 100 per request.
+ * Throws if the first request fails (nothing was sent). If a later request
+ * fails, stops and returns what was accepted with `incomplete: true`, so the
+ * caller does not treat a part-sent batch as unsent and send it twice.
+ */
+export async function sendEmailBatch(
+  messages: BatchEmail[],
+  from?: string,
+): Promise<{ accepted: number; incomplete?: boolean }> {
+  if (messages.length === 0) return { accepted: 0 }
+  const resend = getResendClient()
+  const sender = resolveFrom(from)
+  let accepted = 0
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100)
+    const { data, error } = await resend.batch.send(
+      chunk.map((m) => ({ from: sender, to: m.to, subject: m.subject, html: m.html })),
+    )
+    if (error) {
+      if (accepted > 0) {
+        console.error('Resend batch send stopped part way:', error.message)
+        return { accepted, incomplete: true }
+      }
+      throw new Error(
+        `Resend batch send failed (${error.statusCode ?? 'unknown status'}): ${error.message}`,
+      )
+    }
+    accepted += data?.data?.length ?? chunk.length
+  }
+  return { accepted }
 }

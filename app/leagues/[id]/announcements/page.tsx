@@ -1,3 +1,5 @@
+import { loadEmailState } from '@/src/lib/member-notify'
+import EmailUpdatesToggle from './email-updates-toggle'
 import { createClient } from '@/src/utils/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -52,7 +54,10 @@ export default async function LeagueAnnouncementsPage({
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
 
-  const announcements = await loadAnnouncements(id, user.id)
+  const [announcements, emailState] = await Promise.all([
+    loadAnnouncements(id, user.id),
+    loadEmailState('announcements', id, user.id),
+  ])
   const unreadCount = announcements.filter((a) => !a.isRead).length
   // Pinned section first; the query already orders pinned→newest, so the
   // split just chooses which header each card renders under.
@@ -63,6 +68,7 @@ export default async function LeagueAnnouncementsPage({
       key={a.id}
       announcement={a}
       isCommissioner={ctx.canManageLeague}
+      emailed={emailState.status === 'ok' ? emailState.emailedIds.has(a.id) : null}
     />
   )
 
@@ -96,6 +102,10 @@ export default async function LeagueAnnouncementsPage({
           </Link>
         )}
       </div>
+
+      {emailState.status === 'ok' && emailState.myEmailUpdates !== null && (
+        <EmailUpdatesToggle leagueId={id} initial={emailState.myEmailUpdates} />
+      )}
 
       {/* Empty state */}
       {announcements.length === 0 ? (
