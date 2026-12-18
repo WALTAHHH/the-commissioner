@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef } from 'react'
+import { useActionState } from 'react'
 import { createLeagueEvent, type EventActionState } from '@/app/actions/events'
 import { EVENT_KINDS, EVENT_KIND_LABELS, NOTES_MAX, TITLE_MAX } from '@/src/lib/league-events'
 import { Field } from '@/components/ui/field'
@@ -15,18 +15,16 @@ const initial: EventActionState = { error: null, ok: false }
 /** Commissioner-only form; createLeagueEvent re-checks on the server. */
 export default function AddEventForm({ leagueId }: { leagueId: string }) {
   const [state, action, pending] = useActionState(createLeagueEvent, initial)
-  const formRef = useRef<HTMLFormElement>(null)
-
-  useEffect(() => {
-    if (state.ok) formRef.current?.reset()
-  }, [state])
+  // React resets uncontrolled fields after every action; after an error the
+  // action hands back what was typed, and these defaults put it back.
+  const v = state.ok ? undefined : state.values
 
   return (
-    <form ref={formRef} action={action} className="space-y-4">
+    <form action={action} className="space-y-4">
       <input type="hidden" name="leagueId" value={leagueId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="What" htmlFor="event-kind">
-          <Select id="event-kind" name="kind" defaultValue="draft" disabled={pending}>
+          <Select id="event-kind" name="kind" defaultValue={v?.kind ?? 'draft'} key={`kind-${v?.kind}`} disabled={pending}>
             {EVENT_KINDS.map((kind) => (
               <option key={kind} value={kind}>
                 {EVENT_KIND_LABELS[kind]}
@@ -35,7 +33,7 @@ export default function AddEventForm({ leagueId }: { leagueId: string }) {
           </Select>
         </Field>
         <Field label="Date" htmlFor="event-date">
-          <Input id="event-date" name="date" type="date" required disabled={pending} />
+          <Input id="event-date" name="date" type="date" defaultValue={v?.date} required disabled={pending} />
         </Field>
       </div>
       <Field
@@ -47,6 +45,7 @@ export default function AddEventForm({ leagueId }: { leagueId: string }) {
           id="event-title"
           name="title"
           type="text"
+          defaultValue={v?.title}
           maxLength={TITLE_MAX}
           disabled={pending}
           placeholder="Draft night at Mike's"
@@ -57,6 +56,7 @@ export default function AddEventForm({ leagueId }: { leagueId: string }) {
           id="event-notes"
           name="notes"
           rows={2}
+          defaultValue={v?.notes}
           maxLength={NOTES_MAX}
           disabled={pending}
           placeholder="7 PM ET, Sleeper draft room"

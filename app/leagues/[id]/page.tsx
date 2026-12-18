@@ -33,8 +33,7 @@ import { getESPNStandingsData } from '@/src/lib/integrations/espn/standings-data
 import SeasonChecklistCard from './components/season-checklist-card'
 import { loadSeasonChecklist } from '@/src/lib/season-checklist'
 import ComingUpCard from './components/coming-up-card'
-import { loadLeagueEvents, splitEvents } from '@/src/lib/league-events'
-import { todayIso } from '@/src/lib/dues-status'
+import { keyDatesToday, loadLeagueEvents, splitEvents } from '@/src/lib/league-events'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,7 +86,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
     isCommissioner ? loadSeasonChecklist(id, season.seasonYear) : Promise.resolve(null),
     loadLeagueEvents(id),
   ])
-  const today = todayIso()
+  const today = keyDatesToday()
   const comingUp =
     leagueEvents.status === 'ok' ? splitEvents(leagueEvents.events, today).upcoming.slice(0, 3) : []
 

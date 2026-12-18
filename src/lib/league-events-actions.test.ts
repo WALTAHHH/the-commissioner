@@ -129,6 +129,22 @@ async function main() {
     assert.equal(fake.tables.activity_events[0].event_type, 'key_date_removed')
   })
 
+  await check('a member of the same league cannot remove the date', async () => {
+    const { commissioner, league } = setup()
+    const ev: Row = fake.seed('league_events', { league_id: league.id, title: 'Draft', kind: 'draft', event_date: '2027-08-28', notes: null, created_by: commissioner.id, deleted_at: null })
+    currentUser = { id: fakeId() }
+    await deleteLeagueEvent(form({ eventId: ev.id as string }))
+    assert.equal(fake.tables.league_events[0].deleted_at, null)
+  })
+
+  await check('an error hands back what was typed', async () => {
+    const { commissioner, league } = setup()
+    currentUser = commissioner
+    const r = await createLeagueEvent(initial, form({ leagueId: league.id as string, kind: 'other', date: '2027-08-28', title: '', notes: 'bring snacks' }))
+    assert.equal(r.ok, false)
+    assert.deepEqual(r.values, { kind: 'other', date: '2027-08-28', title: '', notes: 'bring snacks' })
+  })
+
   await check("another league's commissioner cannot remove the date", async () => {
     const { commissioner, member, league } = setup()
     // `member` is the commissioner of `other`, not of `league`.

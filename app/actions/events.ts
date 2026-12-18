@@ -18,7 +18,12 @@ import { recordActivity } from '@/src/lib/activity'
 import { isUuid } from '@/src/lib/invitations'
 import { isMissingTable, validateEventInput } from '@/src/lib/league-events'
 
-export type EventActionState = { error: string | null; ok: boolean }
+export type EventActionState = {
+  error: string | null
+  ok: boolean
+  /** What was submitted, so the form can keep it after an error. */
+  values?: { kind: string; date: string; title: string; notes: string }
+}
 
 async function requireUserId(): Promise<string | null> {
   const supabase = await createClient()
@@ -54,13 +59,14 @@ export async function createLeagueEvent(
     return { error: 'Only the commissioner can add key dates.', ok: false }
   }
 
-  const parsed = validateEventInput({
+  const values = {
     title: String(formData.get('title') ?? ''),
     kind: String(formData.get('kind') ?? ''),
     date: String(formData.get('date') ?? ''),
     notes: String(formData.get('notes') ?? ''),
-  })
-  if (!parsed.ok) return { error: parsed.error, ok: false }
+  }
+  const parsed = validateEventInput(values)
+  if (!parsed.ok) return { error: parsed.error, ok: false, values }
 
   const { title, kind, date, notes } = parsed.value
   const { error } = await db.from('league_events').insert({
@@ -72,9 +78,9 @@ export async function createLeagueEvent(
     created_by: userId,
   })
   if (error) {
-    if (isMissingTable(error)) return { error: MISSING_MESSAGE, ok: false }
+    if (isMissingTable(error)) return { error: MISSING_MESSAGE, ok: false, values }
     console.error('createLeagueEvent:', error)
-    return { error: 'Could not save the date. Try again.', ok: false }
+    return { error: 'Could not save the date. Try again.', ok: false, values }
   }
 
   await recordActivity(leagueId, userId, 'key_date_added', `Added a key date: ${title} (${date})`)

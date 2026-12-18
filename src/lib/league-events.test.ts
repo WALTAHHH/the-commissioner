@@ -10,6 +10,7 @@ import {
   splitEvents,
   validateEventInput,
   isMissingTable,
+  keyDatesToday,
   toEventView,
   type LeagueEventView,
 } from './league-events'
@@ -98,6 +99,12 @@ check('relative labels', () => {
 check('labels hold across a daylight-saving change', () => {
   assert.equal(relativeLabel('2027-11-06', '2027-11-08'), 'In 2 days')
   assert.equal(relativeLabel('2027-03-13', '2027-03-15'), 'In 2 days')
+})
+
+check('today is the Pacific date, so an evening event is still today in the US', () => {
+  // 03:30 UTC on Aug 29 is 11:30 PM Eastern and 8:30 PM Pacific on Aug 28.
+  assert.equal(keyDatesToday(new Date('2027-08-29T03:30:00Z')), '2027-08-28')
+  assert.equal(keyDatesToday(new Date('2027-08-29T07:30:00Z')), '2027-08-29')
 })
 
 check('a missing table is recognised; other errors are not', () => {

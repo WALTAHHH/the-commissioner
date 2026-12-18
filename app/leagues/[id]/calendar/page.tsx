@@ -3,8 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { CalendarDays } from 'lucide-react'
 import { loadLeagueContext } from '@/src/lib/dashboard'
 import { isUuid } from '@/src/lib/invitations'
-import { todayIso } from '@/src/lib/dues-status'
-import { loadLeagueEvents, splitEvents } from '@/src/lib/league-events'
+import { keyDatesToday, loadLeagueEvents, splitEvents } from '@/src/lib/league-events'
 import EventList from './event-list'
 import AddEventForm from './add-event-form'
 
@@ -33,7 +32,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
   if (!ctx) notFound()
 
   const result = await loadLeagueEvents(id)
-  const today = todayIso()
+  const today = keyDatesToday()
   const { upcoming, past } =
     result.status === 'ok' ? splitEvents(result.events, today) : { upcoming: [], past: [] }
 

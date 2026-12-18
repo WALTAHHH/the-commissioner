@@ -90,6 +90,22 @@ export function validateEventInput(
   return { ok: true, value: { title, kind, date, notes: notes || null } }
 }
 
+/**
+ * Today's date for key dates, 'YYYY-MM-DD'. Leagues have no time zone yet,
+ * so this uses US Pacific, the latest mainland US zone: an event stays
+ * "Today" until midnight Pacific instead of turning into "Yesterday" at
+ * 7 or 8 PM Eastern, as the UTC date would on draft night.
+ */
+export const KEY_DATES_TIME_ZONE = 'America/Los_Angeles'
+export function keyDatesToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: KEY_DATES_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
+
 /** Whole days from `today` to `date`, both 'YYYY-MM-DD'. Negative when past. */
 export function daysBetween(today: string, date: string): number {
   const a = Date.parse(`${today}T00:00:00Z`)
