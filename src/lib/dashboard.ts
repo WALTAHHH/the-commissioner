@@ -233,7 +233,7 @@ export async function loadLeagueContext(
     createdAt: new Date(league.created_at),
     commissionerId: league.commissioner_id,
     commissionerEmail: identities.get(league.commissioner_id)?.email ?? null,
-    viewerRole: membership?.role ?? null,
+    viewerRole: isMember ? (membership?.role ?? null) : null,
     isCommissioner,
     isMember,
   }

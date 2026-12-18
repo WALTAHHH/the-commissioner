@@ -73,7 +73,8 @@ function espnParamsFromUrl(): CreateLeagueESPNInput | undefined {
 
   // Blank optional params stay undefined — connectESPN treats a missing
   // season as "this year" and requires BOTH cookies or neither.
-  const espnSeasonYear = (search.get('espnSeasonYear') ?? '').trim()
+  // The import step sends `seasonYear`; `espnSeasonYear` is the older name.
+  const espnSeasonYear = (search.get('espnSeasonYear') ?? search.get('seasonYear') ?? '').trim()
   const cookies = takeESPNCookies(espnLeagueId)
 
   return {

@@ -137,7 +137,9 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
         desk.
       </p>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      {/* method="post": a submit before hydration must never put the
+          cookie fields in the URL. */}
+      <form method="post" onSubmit={handleSubmit} className="space-y-5">
         <Field
           label="ESPN league ID"
           htmlFor="espnLeagueId"
@@ -208,7 +210,6 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
             <Field label="espn_s2 cookie" htmlFor="espnS2">
               <Input
                 id="espnS2"
-                name="espnS2"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
@@ -222,7 +223,6 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
             <Field label="SWID cookie" htmlFor="swid">
               <Input
                 id="swid"
-                name="swid"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
