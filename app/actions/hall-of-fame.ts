@@ -1,14 +1,15 @@
 'use server'
 
 /**
- * Public hall of fame sharing. Only the league's commissioner
- * (leagues.commissioner_id) may turn the public link on or off. Turning it on
+ * Public hall of fame sharing. Only the league's commissioner (authorize():
+ * no helper role may) may turn the public link on or off. Turning it on
  * always makes a new token, so a link that was shared and then switched off
  * never comes back.
  */
 
 import { revalidatePath } from 'next/cache'
 import { db } from '@/src/lib/db'
+import { authorize } from '@/src/lib/auth/authorize'
 import { createClient } from '@/src/utils/supabase/server'
 import { recordActivity } from '@/src/lib/activity'
 import { isUuid } from '@/src/lib/invitations'
@@ -28,13 +29,9 @@ export async function setHallOfFameSharing(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Sign in first.', token: null }
 
-  const { data, error } = await db
-    .from('leagues')
-    .select('commissioner_id')
-    .eq('id', leagueId)
-    .maybeSingle()
-  if (error || !data) return { error: 'League not found.', token: null }
-  if ((data as { commissioner_id: string }).commissioner_id !== user.id) {
+  // Same rule as the History page's card (ctx.isCommissioner): the league's
+  // commissioner_id, or an active membership with role commissioner.
+  if (!(await authorize({ userId: user.id, leagueId, action: 'shareHallOfFame' }))) {
     return { error: 'Only the commissioner can share the hall of fame.', token: null }
   }
 

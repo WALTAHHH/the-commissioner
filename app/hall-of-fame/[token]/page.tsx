@@ -1,7 +1,11 @@
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Trophy, Medal, Award } from 'lucide-react'
 import { loadPublicHallOfFame } from '@/src/lib/hall-of-fame'
+
+// Metadata and page share one read per request.
+const loadOnce = cache(loadPublicHallOfFame)
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +20,7 @@ export async function generateMetadata({
   params: Promise<{ token: string }>
 }): Promise<Metadata> {
   const { token } = await params
-  const hof = await loadPublicHallOfFame(token)
+  const hof = await loadOnce(token)
   return {
     title: hof ? `${hof.leagueName} hall of fame` : 'Not found',
     robots: { index: false, follow: false },
@@ -29,7 +33,7 @@ export default async function PublicHallOfFamePage({
   params: Promise<{ token: string }>
 }) {
   const { token } = await params
-  const hof = await loadPublicHallOfFame(token)
+  const hof = await loadOnce(token)
   if (!hof) notFound()
 
   return (

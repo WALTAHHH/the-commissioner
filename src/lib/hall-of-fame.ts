@@ -4,8 +4,9 @@
  * The public page is the only page in the app that anyone can open without
  * signing in, so it shows the least it can: the league name, each season's
  * champion and runner-up, and award names with their winners, all by TEAM
- * NAME. No member names, emails, notes, recaps, money or member ids leave
- * the server. `buildHallOfFame` is the single place that decides what shows,
+ * NAME as recorded. No member names, emails, notes, recaps, money or member
+ * ids leave the server; an owner name the ESPN import appends in brackets is
+ * dropped. A commissioner can still type anything into a team name. `buildHallOfFame` is the single place that decides what shows,
  * and `hall-of-fame.test.ts` checks it.
  */
 
@@ -40,6 +41,15 @@ export type HallOfFame = {
 
 const UNNAMED = 'Unnamed team'
 
+/**
+ * The ESPN history import records a champion as "Team Name (Owner Name)"
+ * (`championTeamLabel` in integrations/espn/history.ts). The owner is a
+ * person, so the public page drops a trailing parenthetical.
+ */
+export function stripOwnerSuffix(label: string): string {
+  return label.replace(/\s*\([^()]*\)\s*$/, '').trim()
+}
+
 /** Folds history rows into the public view. `teamNames` maps league_members.id to team_name. */
 export function buildHallOfFame(
   leagueName: string,
@@ -63,7 +73,11 @@ export function buildHallOfFame(
   }
   for (const r of records) {
     const s = season(r.season_year)
-    s.champion = r.champion_team_name?.trim() || team(r.champion_member_id)
+    // A linked member is named by their team; a free-text champion (old or
+    // imported seasons with no member) by the recorded label, owner dropped.
+    s.champion = r.champion_member_id
+      ? team(r.champion_member_id)
+      : stripOwnerSuffix(r.champion_team_name ?? '') || null
     s.runnerUp = team(r.runner_up_member_id)
   }
   for (const a of awards) {

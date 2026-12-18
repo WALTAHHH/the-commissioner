@@ -47,15 +47,15 @@ async function check(name: string, fn: () => Promise<void>) {
 function setup() {
   fake = new FakeSupabase({
     leagues: { columns: ['id', 'name', 'commissioner_id', 'created_at', 'hall_of_fame_token'] },
-    league_members: { columns: ['id', 'league_id', 'user_id', 'team_name', 'placeholder_name', 'placeholder_email', 'status'] },
+    league_members: { columns: ['id', 'league_id', 'user_id', 'role', 'team_name', 'placeholder_name', 'placeholder_email', 'status'] },
     season_records: { columns: ['id', 'league_id', 'season_year', 'champion_member_id', 'champion_team_name', 'runner_up_member_id', 'notes', 'created_by', 'created_at'] },
     league_awards: { columns: ['id', 'league_id', 'season_year', 'member_id', 'award_name', 'description', 'created_by', 'created_at'] },
     activity_events: { columns: ['id', 'league_id', 'actor_id', 'event_type', 'description', 'metadata', 'created_at'] },
   })
   const commissioner = { id: fakeId() }
   const league = fake.seed('leagues', { name: 'Dynasty Bros', commissioner_id: commissioner.id, hall_of_fame_token: null })
-  const champ = fake.seed('league_members', { league_id: league.id, user_id: null, team_name: 'Gronk Shots', placeholder_name: 'Jane Private', placeholder_email: 'jane@example.com', status: 'active' })
-  fake.seed('season_records', { league_id: league.id, season_year: 2025, champion_member_id: champ.id, champion_team_name: null, runner_up_member_id: null, notes: 'paid $600 via Venmo', created_by: commissioner.id })
+  const champ = fake.seed('league_members', { league_id: league.id, user_id: null, role: 'member', team_name: 'Gronk Shots', placeholder_name: 'Jane Private', placeholder_email: 'jane@example.com', status: 'active' })
+  fake.seed('season_records', { league_id: league.id, season_year: 2025, champion_member_id: champ.id, champion_team_name: 'Gronk Shots (Jane Private)', runner_up_member_id: null, notes: 'paid $600 via Venmo', created_by: commissioner.id })
   fake.seed('league_awards', { league_id: league.id, season_year: 2025, member_id: champ.id, award_name: 'MVP', description: 'private joke', created_by: commissioner.id })
   return { commissioner, league: league as { id: string } }
 }
@@ -105,6 +105,15 @@ async function main() {
     const r = await setHallOfFameSharing(league.id, true)
     assert.match(r.error ?? '', /Only the commissioner/)
     assert.equal(fake.tables.leagues[0].hall_of_fame_token, null)
+  })
+
+  await check('an active member with the commissioner role can share, as the History page shows them the card', async () => {
+    const { league } = setup()
+    const coOwner = { id: fakeId() }
+    fake.seed('league_members', { league_id: league.id, user_id: coOwner.id, role: 'commissioner', team_name: 'X', placeholder_name: null, placeholder_email: null, status: 'active' })
+    currentUser = coOwner
+    const r = await setHallOfFameSharing(league.id, true)
+    assert.equal(r.error, null)
   })
 
   await check('a signed-out caller cannot change sharing', async () => {

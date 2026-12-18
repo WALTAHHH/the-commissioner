@@ -28,12 +28,24 @@ check('seasons are newest first with champion and runner-up by team name', () =>
   assert.equal(h.seasons[1].runnerUp, 'Waiver Wire Warriors')
 })
 
-check('the recorded champion team name wins over the member lookup', () => {
+check('a linked champion is named by their team, never by the recorded label', () => {
+  // The ESPN import records "Team (Owner Name)": the owner must not show.
   const h = buildHallOfFame('L', [
-    { season_year: 2019, champion_member_id: 'm1', champion_team_name: 'Old Team Name', runner_up_member_id: null },
+    { season_year: 2019, champion_member_id: 'm1', champion_team_name: 'Gronk Shots (Jane Smith)', runner_up_member_id: null },
   ], [], teams)
-  assert.equal(h.seasons[0].champion, 'Old Team Name')
+  assert.equal(h.seasons[0].champion, 'Gronk Shots')
+  assert.ok(!JSON.stringify(h).includes('Jane'))
   assert.equal(h.seasons[0].runnerUp, null)
+})
+
+check('an unlinked imported champion drops the owner in brackets', () => {
+  const h = buildHallOfFame('L', [
+    { season_year: 2015, champion_member_id: null, champion_team_name: 'Old Timers (Bob Jones)', runner_up_member_id: null },
+    { season_year: 2016, champion_member_id: null, champion_team_name: 'Plain Name', runner_up_member_id: null },
+  ], [], teams)
+  assert.equal(h.seasons[1].champion, 'Old Timers')
+  assert.equal(h.seasons[0].champion, 'Plain Name')
+  assert.ok(!JSON.stringify(h).includes('Bob'))
 })
 
 check('a member with no team name shows as Unnamed team, never a person', () => {

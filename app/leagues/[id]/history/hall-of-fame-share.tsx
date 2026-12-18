@@ -61,7 +61,7 @@ export default function HallOfFameShare({
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         A page anyone with the link can open, no sign-in needed. It shows champions,
-        runners-up and awards by team name only: no member names, emails, notes, recaps or money.
+        runners-up and awards by team name as you recorded it: no member names, emails, notes, recaps or money.
       </p>
 
       {needsUpdate ? (
