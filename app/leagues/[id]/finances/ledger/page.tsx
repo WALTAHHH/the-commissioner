@@ -96,7 +96,7 @@ export default async function LeagueLedgerPage({
         </Link>
       </div>
 
-      <FinancesNav leagueId={id} active="ledger" />
+      <FinancesNav leagueId={id} active="ledger" showDues={ctx.isCommissioner} />
 
       {!ctx.isCommissioner && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">

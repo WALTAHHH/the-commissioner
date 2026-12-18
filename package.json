@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/lib/auth/authorize.test.ts && tsx src/lib/invitation-failures.test.ts && tsx src/lib/search.test.ts && tsx src/components/recent-announcements-widget.test.ts && tsx src/lib/integrations/espn/cookie-handoff.test.ts && tsx src/lib/dashboard-access.test.ts && tsx src/lib/integrations/espn/cookie-crypto.test.ts && tsx src/lib/reminder-limits.test.ts",
+    "test": "tsx src/lib/auth/authorize.test.ts && tsx src/lib/invitation-failures.test.ts && tsx src/lib/search.test.ts && tsx src/components/recent-announcements-widget.test.ts && tsx src/lib/integrations/espn/cookie-handoff.test.ts && tsx src/lib/dashboard-access.test.ts && tsx src/lib/integrations/espn/cookie-crypto.test.ts && tsx src/lib/reminder-limits.test.ts && tsx src/lib/dues-status.test.ts",
     "verify:live": "tsx src/lib/integrations/sleeper/adapter.test.ts && tsx src/lib/integrations/espn/adapter.test.ts"
   },
   "dependencies": {

@@ -2,20 +2,26 @@ import Link from 'next/link'
 import { cn } from 'cn'
 
 /**
- * Sub-navigation shared by the three finances pages: overview (obligations),
- * ledger, prizes. Server component — the active tab is passed by each page
- * (no pathname hook needed).
+ * Sub-navigation shared by the finances pages: overview (obligations),
+ * dues (commissioner only), ledger, prizes. Server component — the active
+ * tab is passed by each page (no pathname hook needed).
  */
 export default function FinancesNav({
   leagueId,
   active,
+  showDues = false,
 }: {
   leagueId: string
-  active: 'overview' | 'ledger' | 'prizes'
+  active: 'overview' | 'dues' | 'ledger' | 'prizes'
+  /** The dues tab is the commissioner's league-wide view; members never see it. */
+  showDues?: boolean
 }) {
   const base = `/leagues/${leagueId}/finances`
   const tabs: { key: typeof active; label: string; href: string }[] = [
     { key: 'overview', label: 'Overview', href: base },
+    ...(showDues
+      ? [{ key: 'dues' as const, label: 'Dues', href: `${base}/dues` }]
+      : []),
     { key: 'ledger', label: 'Ledger', href: `${base}/ledger` },
     { key: 'prizes', label: 'Prizes', href: `${base}/prizes` },
   ]
