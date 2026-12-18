@@ -13,8 +13,9 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 9 plain `tsx` scripts, all pass (2026-12-18). The dues summary script has 13 checks.
-- `npm run typecheck` and `npm run build` pass (build lists 39 pages).
+- `npm test`: 10 plain `tsx` scripts, 106 checks, all pass (2026-12-18). The dues summary script has 13 checks.
+- `src/lib/invitation-redeem.test.ts` runs the real redeem action against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). It covers placeholder-linked invites on both the database-function path (merge) and the fallback path (claim in place).
+- `npm run typecheck` and `npm run build` pass (build lists 42 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
 
