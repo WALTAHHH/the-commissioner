@@ -13,12 +13,13 @@ import { syncESPNLeague } from '@/src/lib/integrations/espn/sync'
 import { syncSleeperLeague } from '@/src/lib/integrations/sleeper/sync'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 300
+// 60s fits every Vercel plan, with or without Fluid compute.
+export const maxDuration = 60
 
 /** Most connections one run will sync, least recently synced first. */
 const MAX_CONNECTIONS = 50
 /** Stop starting new syncs after this, leaving room under maxDuration. */
-const TIME_BUDGET_MS = 240_000
+const TIME_BUDGET_MS = 45_000
 
 export async function GET(request: NextRequest) {
   if (!isCronAuthorized(request.headers.get('authorization'), process.env.CRON_SECRET)) {

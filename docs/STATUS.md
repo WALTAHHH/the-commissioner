@@ -11,7 +11,7 @@ As of 2026-12-18.
 - Member profile: obligations, awards, votes, activity.
 - Phase 2 (integrations) in part: Sleeper and ESPN import, team matching, provider roles shown in the UI.
 - League dashboard shows ESPN standings and the current week's games, read from the last successful ESPN sync (no live ESPN call on page view). The sync picks the week from ESPN's current matchup period, so two-week playoff rounds show their games.
-- A daily Vercel cron (12:00 UTC, `vercel.json`) syncs every active Sleeper and ESPN connection, up to 50 per run, least recently synced first. It needs `CRON_SECRET` in Vercel and refuses every call without it.
+- A daily Vercel cron (12:00 UTC, `vercel.json`) syncs every active Sleeper and ESPN connection, least recently synced first, within a 45-second budget. It needs `CRON_SECRET` in Vercel and refuses every call without it.
 - History page: the commissioner can import finished ESPN seasons as season records (champion, runner-up and final standings in the notes). Seasons that already have a record are skipped. Seasons before 2018 use ESPN's `leagueHistory` endpoint, not yet checked against a live league.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
