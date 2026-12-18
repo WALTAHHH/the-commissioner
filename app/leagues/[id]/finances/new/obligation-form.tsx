@@ -24,10 +24,13 @@ export default function ObligationForm({
   leagueId,
   members,
   categories,
+  canSetInstructions = true,
 }: {
   leagueId: string
   members: MemberOption[]
   categories: CategoryOption[]
+  /** Only the commissioner sets where members send money (decision 013). */
+  canSetInstructions?: boolean
 }) {
   const router = useRouter()
   const [mode, setMode] = useState<'single' | 'bulk'>('single')
@@ -237,6 +240,7 @@ export default function ObligationForm({
           />
         </label>
 
+        {canSetInstructions && (
         <label className="block text-sm font-medium text-foreground">
           Payment instructions (optional)
           <textarea
@@ -252,6 +256,7 @@ export default function ObligationForm({
             payment service.
           </span>
         </label>
+        )}
       </div>
 
       {error && (

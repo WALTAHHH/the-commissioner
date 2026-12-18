@@ -121,7 +121,10 @@ export async function removeLeagueMember(
   //    league or be re-activated between steps 2 and 3.
   const { error: updateError } = await db
     .from('league_members')
-    .update({ status: 'removed' })
+    // The role goes back to member, so a removed co-commissioner or treasurer
+    // who rejoins through an invite link comes back as a plain member
+    // (decision 013).
+    .update({ status: 'removed', role: 'member' })
     .eq('id', memberId)
     .eq('league_id', leagueId)
 

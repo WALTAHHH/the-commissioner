@@ -33,9 +33,9 @@ stubModule('next/headers', {
 })
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { setMemberRole } = require('../../app/actions/members') as typeof import('../../app/actions/members')
+const { setMemberRole, removeLeagueMember } = require('../../app/actions/members') as typeof import('../../app/actions/members')
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { capabilities } = require('./auth/authorize') as typeof import('./auth/authorize')
+const { capabilities, authorize } = require('./auth/authorize') as typeof import('./auth/authorize')
 
 let passed = 0
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -47,7 +47,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
 function setup() {
   fake = new FakeSupabase({
     leagues: { columns: ['id', 'name', 'commissioner_id', 'created_at'] },
-    league_members: { columns: ['id', 'league_id', 'user_id', 'role', 'status', 'team_name'] },
+    league_members: { columns: ['id', 'league_id', 'user_id', 'role', 'status', 'team_name', 'is_placeholder', 'placeholder_name'] },
     activity_events: { columns: ['id', 'league_id', 'actor_id', 'event_type', 'description', 'metadata', 'created_at'] },
   })
   const commissioner = { id: fakeId() }
@@ -126,6 +126,40 @@ async function main() {
     currentUser = t.commissioner
     const r = await setMemberRole(form({ leagueId: t.league.id, memberId: t.patRow.id, role: 'treasurer' }))
     assert.ok(r.error)
+  })
+
+  await check('a removed or pending treasurer has no money powers', async () => {
+    const t = setup()
+    const removed = { id: fakeId() }
+    const pendingT = { id: fakeId() }
+    fake.seed('league_members', { league_id: t.league.id, user_id: removed.id, role: 'treasurer', status: 'removed' })
+    fake.seed('league_members', { league_id: t.league.id, user_id: pendingT.id, role: 'co_commissioner', status: 'pending' })
+    for (const u of [removed, pendingT]) {
+      assert.equal(await authorize({ userId: u.id, leagueId: t.league.id as string, action: 'recordPayment' }), false)
+      assert.equal(await authorize({ userId: u.id, leagueId: t.league.id as string, action: 'createRule' }), false)
+    }
+  })
+
+  await check('an active treasurer may record payments but not set payment instructions or import ESPN history', async () => {
+    const t = setup()
+    const tr = { id: fakeId() }
+    fake.seed('league_members', { league_id: t.league.id, user_id: tr.id, role: 'treasurer', status: 'active' })
+    const L = t.league.id as string
+    assert.equal(await authorize({ userId: tr.id, leagueId: L, action: 'recordPayment' }), true)
+    assert.equal(await authorize({ userId: tr.id, leagueId: L, action: 'setPaymentInstructions' }), false)
+    assert.equal(await authorize({ userId: t.co.id, leagueId: L, action: 'importIntegrationHistory' }), false)
+    assert.equal(await authorize({ userId: t.commissioner.id, leagueId: L, action: 'importIntegrationHistory' }), true)
+  })
+
+  await check('removing a member resets their role, so rejoining does not restore it', async () => {
+    const t = setup()
+    const slot = fake.seed('league_members', { league_id: t.league.id, user_id: null, role: 'co_commissioner', status: 'active', is_placeholder: true, placeholder_name: 'Slot' })
+    currentUser = t.commissioner
+    const r = await removeLeagueMember(form({ leagueId: t.league.id, memberId: slot.id }))
+    assert.equal(r.error, undefined)
+    const row = fake.tables.league_members.find((m) => m.id === slot.id) as Row
+    assert.equal(row.status, 'removed')
+    assert.equal(row.role, 'member')
   })
 
   await check('page capabilities follow the role table', () => {

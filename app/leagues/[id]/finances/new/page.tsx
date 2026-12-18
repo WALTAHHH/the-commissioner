@@ -57,6 +57,7 @@ export default async function NewObligationPage({
           displayName: m.displayName,
         }))}
         categories={categories}
+        canSetInstructions={ctx.isCommissioner}
       />
     </div>
   )

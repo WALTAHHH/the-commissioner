@@ -108,7 +108,7 @@ export default async function LeaguePrizesPage({
       {!ctx.canManageMoney && (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Only the commissioner can add or award prizes — this is the
+          Only the commissioner, a co-commissioner or the treasurer can add or award prizes — this is the
           season&rsquo;s prize board.
         </p>
       )}

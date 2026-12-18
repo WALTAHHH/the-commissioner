@@ -459,6 +459,13 @@ export async function createObligation(
   if (!isAuthorized) {
     return { error: 'You are not authorized to create obligations in this league.' }
   }
+  // Where members send money stays with the commissioner (decision 013).
+  if (
+    valid.fields.paymentInstructions &&
+    !(await authorize({ userId: user.id, leagueId, action: 'setPaymentInstructions' }))
+  ) {
+    return { error: 'Only the commissioner can set payment instructions.' }
+  }
 
   // Target must be a membership row of THIS league.
   const missing = await filterLeagueMembers(leagueId, [memberId])
@@ -561,6 +568,13 @@ export async function createBulkObligations(
   })
   if (!isAuthorized) {
     return { error: 'You are not authorized to create obligations in this league.' }
+  }
+  // Where members send money stays with the commissioner (decision 013).
+  if (
+    valid.fields.paymentInstructions &&
+    !(await authorize({ userId: user.id, leagueId, action: 'setPaymentInstructions' }))
+  ) {
+    return { error: 'Only the commissioner can set payment instructions.' }
   }
 
   const uniqueMemberIds = Array.from(new Set(memberIds))
