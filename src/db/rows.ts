@@ -28,6 +28,8 @@ export type LeagueRow = {
   financial_visibility: string | null
   payment_instructions: string | null
   currency: string | null
+  /** Public hall of fame link token; NULL while sharing is off (0022). */
+  hall_of_fame_token?: string | null
 }
 
 export type LeagueMemberRow = {
