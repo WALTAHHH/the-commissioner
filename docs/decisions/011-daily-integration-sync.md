@@ -1,4 +1,4 @@
-# 010: Integrations sync daily through Vercel Cron
+# 011: Integrations sync daily through Vercel Cron
 
 ## Context
 Standings and the week's games on the league dashboard come from the last sync. Until now a sync ran only when the commissioner pressed "Sync now", so the data went stale between visits.
