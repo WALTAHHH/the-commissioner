@@ -1,4 +1,6 @@
 import { db } from '../../db'
+import { decryptCookieColumns } from './cookie-crypto'
+import { upgradeStoredCookies } from './cookie-store'
 import { ESPNAdapter, ESPNAuthRequiredError } from './adapter'
 import { normalizeESPNUserId } from './mapping'
 import { resolveCookies, type ESPNNormalizedCookies } from './snapshot'
@@ -61,10 +63,10 @@ export async function syncESPNLeague(connectionId: string): Promise<string> {
 
   // Cookie columns are stored bare; normalizeCookieValue keeps a quoted or
   // "NAME="-prefixed legacy paste from breaking the Cookie header.
-  const cookies = resolveCookies({
-    espnS2: connection.espn_s2 as string | null | undefined,
-    swid: connection.swid as string | null | undefined,
-  }).cookies;
+  // Columns may be encrypted (cookie-crypto.ts); legacy bare rows are
+  // rewritten encrypted here once a key is set.
+  const cookies = resolveCookies(decryptCookieColumns(connection)).cookies;
+  await upgradeStoredCookies(connectionId, connection);
 
   let rawSnapshot: unknown = null;
 

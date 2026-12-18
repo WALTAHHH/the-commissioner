@@ -16,6 +16,8 @@
  * at most a boolean `isPrivate`.
  */
 import { db } from '@/src/lib/db'
+import { decryptCookieColumns } from './cookie-crypto'
+import { upgradeStoredCookies } from './cookie-store'
 import type { IntegrationConnectionRow } from '@/src/db/rows'
 import {
   ESPNAdapter,
@@ -286,7 +288,8 @@ export async function fetchESPNConnectionSnapshot(
   }
 
   const row = data as unknown as IntegrationConnectionRow
-  const resolved = resolveCookies({ espnS2: row.espn_s2, swid: row.swid })
+  const resolved = resolveCookies(decryptCookieColumns(row))
+  await upgradeStoredCookies(row.id, row)
   const outcome = await fetchESPNSnapshot(
     row.external_league_id,
     row.season_year,

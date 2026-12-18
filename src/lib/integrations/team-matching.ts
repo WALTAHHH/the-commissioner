@@ -31,6 +31,7 @@
  * we say nothing (null) rather than guessing.
  */
 import { db } from '@/src/lib/db'
+import { decryptCookie } from '@/src/lib/integrations/espn/cookie-crypto'
 import { listDirectoryMembers, type MemberRow } from '@/src/lib/dashboard'
 import { displayName } from '@/src/lib/display'
 import { listLeagueConnections } from './connections'
@@ -438,8 +439,9 @@ async function fetchESPNConnectionMetadata(
   }
   const row = asRecord(data)
   if (!row) return null
+  const swid = decryptCookie(row.swid, 'swid')
   return {
-    swid: isNonEmptyString(row.swid) ? row.swid : null,
+    swid: isNonEmptyString(swid) ? swid : null,
     createdBy: isNonEmptyString(row.created_by) ? row.created_by : null,
   }
 }

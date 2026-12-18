@@ -27,8 +27,8 @@ export const integrationConnections = pgTable(
     createdBy: uuid('created_by').notNull(), // references auth.users.id
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     status: text('status').notNull().default('active'), // 'active' | 'disconnected'
-    espnS2: text('espn_s2'), // TODO: encrypt at rest in production
-    swid: text('swid'), // TODO: encrypt at rest in production
+    espnS2: text('espn_s2'), // encrypted by the app: src/lib/integrations/espn/cookie-crypto.ts
+    swid: text('swid'), // encrypted by the app (same module)
     /**
      * ESPN season the external league is bound to (e.g. 2026). Required by
      * every ESPN API call — the ESPN FFL endpoint is keyed by season, so the

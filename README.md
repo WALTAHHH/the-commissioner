@@ -47,6 +47,14 @@ RESEND_FROM_EMAIL="The Commissioner <notifications@yourdomain.com>"  # optional
 
 `RESEND_API_KEY` comes from resend.com → API Keys and is added in Vercel by the project owner. Without `RESEND_FROM_EMAIL`, `src/lib/email.ts` falls back to Resend's sandbox address `onboarding@resend.dev` (dev-only; it cannot deliver to arbitrary recipients).
 
+For ESPN cookie encryption at rest (`src/lib/integrations/espn/cookie-crypto.ts`):
+
+```
+ESPN_COOKIE_KEY=  # 32 random bytes, base64: openssl rand -base64 32
+```
+
+Server only. Without it, ESPN cookies are stored unencrypted and a warning is logged. Changing or losing it makes stored cookies unreadable; the commissioner then re-enters them from the league's integrations page.
+
 ### Install Dependencies
 
 ```bash

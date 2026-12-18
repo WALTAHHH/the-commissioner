@@ -29,6 +29,7 @@
  * `getProviderConnection`.
  */
 import { db } from '@/src/lib/db'
+import { decryptCookie } from './cookie-crypto'
 import { normalizeCookieValue } from './snapshot'
 
 /**
@@ -233,7 +234,7 @@ export async function getMyESPNRoleForViewer(
     if (!row || asString(row.status) !== 'active') return null
     if (asString(row.created_by) !== viewerUserId) return null
 
-    const swid = normalizeESPNUserId(row.swid)
+    const swid = normalizeESPNUserId(decryptCookie(row.swid, 'swid'))
     if (!swid) return null
 
     const { data: log, error: logError } = await db
