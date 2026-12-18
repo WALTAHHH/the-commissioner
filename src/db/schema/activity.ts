@@ -53,10 +53,12 @@ export const ACTIVITY_EVENT_TYPES = [
   'announcement_created',
   'announcement_updated',
   'announcement_deleted',
+  'announcement_emailed',
   // Governance
   'poll_created',
   'vote_cast',
   'poll_closed',
+  'poll_emailed',
   'dispute_raised',
   'dispute_resolved',
   'decision_recorded',

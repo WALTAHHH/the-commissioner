@@ -16,6 +16,8 @@ import { loadRuleChangeForPoll, ruleChangePasses } from '@/src/lib/rule-votes'
 import MarkdownBody from '@/src/components/markdown-body'
 import ApplyRuleChangeButton from './apply-rule-change-button'
 import ClosePollButton from '../close-poll-button'
+import EmailMembersButton from '@/src/components/email-members-button'
+import { loadEmailState } from '@/src/lib/member-notify'
 import PollVotePanel from '../poll-vote-panel'
 import PollCountdown from '../../poll-countdown'
 import { initialCountdownLabel } from '../../poll-countdown-label'
@@ -67,6 +69,10 @@ export default async function PollDetailPage({
 
   const expired = isPollExpired(poll)
   const isClosed = poll.status !== 'open'
+  const emailState =
+    !isClosed && !expired && ctx.canManageLeague
+      ? await loadEmailState('polls', id, user.id)
+      : ({ status: 'missing' } as const)
   // A commissioner who never joined league_members has no ballot to cast, and
   // guests may not vote (decision 008); the action layer refuses both, so the
   // UI must not offer it.
@@ -326,7 +332,12 @@ export default async function PollDetailPage({
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Commissioner
           </h2>
-          <ClosePollButton pollId={poll.id} />
+          <div className="flex flex-wrap items-start gap-3">
+            <ClosePollButton pollId={poll.id} />
+            {emailState.status === 'ok' && (
+              <EmailMembersButton kind="poll" id={poll.id} emailed={emailState.emailedIds.has(poll.id)} />
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">
             Closing tallies the ballots and scores them against{' '}
             {outcome?.thresholdLabel ?? poll.threshold.toLowerCase()}
