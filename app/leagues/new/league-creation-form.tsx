@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createLeague, type CreateLeagueESPNInput } from '@/app/actions/leagues'
 import { connectSleeper } from '@/app/actions/integrations'
 import { SPORT_OPTIONS, FORMAT_OPTIONS } from '@/src/lib/league-options'
+import { saveESPNCookies, takeESPNCookies } from '@/src/lib/integrations/espn/cookie-handoff'
 import { Trophy, Users, Hash, CheckCircle, Loader2 } from 'lucide-react'
 
 /**
@@ -40,9 +41,6 @@ export type ImportedInfo =
       name: string
       /** Season year shown in the badge. */
       seasonYear?: string
-      /** Cookie values carried forward for private leagues. */
-      espnS2?: string
-      swid?: string
     }
 
 interface LeagueCreationFormProps {
@@ -61,7 +59,8 @@ interface LeagueCreationFormProps {
  * ESPN params carried into this page through the URL — the same import-first
  * handoff style the Sleeper flow uses (`?sleeperLeagueId=…`), e.g.
  * `/leagues/new?espnLeagueId=1241838&espnSeasonYear=2026`. Cookie values for
- * private leagues may ride along (`?espnS2=…&swid=…`).
+ * private leagues are NOT in the URL: the import step leaves them in this
+ * tab's sessionStorage (`cookie-handoff.ts`), and they are read once here.
  *
  * Read from `window.location` in the submit handler (not `useSearchParams`)
  * per the src/lib/auth-return.ts precedent: keeps this a plain client
@@ -74,15 +73,15 @@ function espnParamsFromUrl(): CreateLeagueESPNInput | undefined {
 
   // Blank optional params stay undefined — connectESPN treats a missing
   // season as "this year" and requires BOTH cookies or neither.
-  const espnSeasonYear = (search.get('espnSeasonYear') ?? '').trim()
-  const espnS2 = (search.get('espnS2') ?? '').trim()
-  const swid = (search.get('swid') ?? '').trim()
+  // The import step sends `seasonYear`; `espnSeasonYear` is the older name.
+  const espnSeasonYear = (search.get('espnSeasonYear') ?? search.get('seasonYear') ?? '').trim()
+  const cookies = takeESPNCookies(espnLeagueId)
 
   return {
     espnLeagueId,
     espnSeasonYear: espnSeasonYear || undefined,
-    espnS2: espnS2 || undefined,
-    swid: swid || undefined,
+    espnS2: cookies?.espnS2,
+    swid: cookies?.swid,
   }
 }
 
@@ -105,6 +104,10 @@ export default function LeagueCreationForm({
     const espn = espnParamsFromUrl()
     const result = await createLeague(formData, espn)
     if (result.error || !result.leagueId) {
+      // The cookies were read once above; put them back so a retry still has them.
+      if (espn?.espnS2 && espn?.swid) {
+        saveESPNCookies(espn.espnLeagueId, { espnS2: espn.espnS2, swid: espn.swid })
+      }
       setError(result.error ?? 'Something went wrong.')
       setLoading(false)
       return

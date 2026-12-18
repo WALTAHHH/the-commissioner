@@ -115,8 +115,6 @@ export default async function NewLeaguePage({
           espnLeagueId,
           name: first(params.name) ?? 'Your ESPN league',
           seasonYear: first(params.seasonYear) ?? first(params.season),
-          espnS2: first(params.espnS2),
-          swid: first(params.swid),
         }
       : undefined
   const showReview =

@@ -72,7 +72,7 @@ export default function UpdateCookiesButton({ connectionId }: { connectionId: st
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form method="post" onSubmit={handleSubmit} className="space-y-3">
         <Field
           label="espn_s2 cookie"
           htmlFor="espnS2"

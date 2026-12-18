@@ -56,7 +56,7 @@ export default function ConnectESPNForm({ leagueId }: { leagueId: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form method="post" onSubmit={handleSubmit} className="space-y-5">
       <h2 className="text-lg font-semibold text-foreground">
         Connect an ESPN league
       </h2>

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { FormMessage } from '@/components/ui/form-message'
 import { SubmitButton } from '@/components/ui/submit-button'
 import ProviderLogo from '@/components/provider-logo'
+import { clearESPNCookies, saveESPNCookies } from '@/src/lib/integrations/espn/cookie-handoff'
 
 /**
  * Serializable in/out contract for the inline `verifyESPN` Server Function
@@ -57,6 +58,7 @@ function parseESPNLeagueId(raw: string): string {
  * adapter can send `espn_s2`/`SWID` cookies — a browser fetch would silently
  * drop the `Cookie` header), and on success we push to the review step
  * (`?step=review&espnLeagueId=…`) carrying the league fields as URL params.
+ * Private-league cookies are not URL params: see `cookie-handoff.ts`.
  *
  * Nothing is written to our DB here; the `integration_connections` row only
  * happens later from the league's integrations hub (ESPN-2), so the review
@@ -109,9 +111,12 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
       season: String(result.league.seasonYear),
       seasonYear: String(result.league.seasonYear),
     })
-    if (privateLeague && espnS2 && swid) {
-      params.set('espnS2', espnS2)
-      params.set('swid', swid)
+    // Private-league cookies never go in the URL (history, Referer, request
+    // logs). They wait in this tab's sessionStorage for the review step.
+    if (privateLeague && espnS2.trim() && swid.trim()) {
+      saveESPNCookies(leagueId, { espnS2: espnS2.trim(), swid: swid.trim() })
+    } else {
+      clearESPNCookies()
     }
     router.push(`/leagues/new?${params.toString()}`)
   }
@@ -132,7 +137,9 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
         desk.
       </p>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      {/* method="post": a submit before hydration must never put the
+          cookie fields in the URL. */}
+      <form method="post" onSubmit={handleSubmit} className="space-y-5">
         <Field
           label="ESPN league ID"
           htmlFor="espnLeagueId"
@@ -203,7 +210,6 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
             <Field label="espn_s2 cookie" htmlFor="espnS2">
               <Input
                 id="espnS2"
-                name="espnS2"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
@@ -217,7 +223,6 @@ export default function EspnImportForm({ verifyESPN }: EspnImportFormProps) {
             <Field label="SWID cookie" htmlFor="swid">
               <Input
                 id="swid"
-                name="swid"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}

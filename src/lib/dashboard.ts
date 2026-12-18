@@ -18,7 +18,8 @@
  * /T4 member directory): a league is visible to a viewer when they hold an
  * ACTIVE league_members row, or when they are the league's commissioner
  * (leagues.commissioner_id is the source of truth; the membership `role` is a
- * second, belt-and-braces signal for leagues whose row was backfilled).
+ * second, belt-and-braces signal for leagues whose row was backfilled, and
+ * counts only on an active row).
  * Non-members get a 404, never a 403 — we do not confirm the league exists.
  * The service-role key bypasses RLS, so this check is the only gate.
  */
@@ -156,6 +157,22 @@ export async function fetchIdentities(
 }
 
 /**
+ * The league-page gate's two answers for one viewer. The membership role
+ * counts only on an active row, as in authorize(): a removed or pending row
+ * never grants commissioner powers. leagues.commissioner_id always does.
+ */
+export function viewerAccess(
+  commissionerId: string,
+  userId: string,
+  membership: { role: string; status: string } | null | undefined,
+): { isCommissioner: boolean; isMember: boolean } {
+  const isMember = membership?.status === 'active'
+  const isCommissioner =
+    commissionerId === userId || (isMember && membership?.role === 'commissioner')
+  return { isCommissioner, isMember }
+}
+
+/**
  * The league, its commissioner's email, and the viewer's membership row.
  * Returns null when the league does not exist OR is not visible to this
  * viewer — callers render notFound() for both so the two cases are
@@ -197,9 +214,11 @@ export async function loadLeagueContext(
     | null
     | undefined
 
-  const isCommissioner =
-    league.commissioner_id === userId || membership?.role === 'commissioner'
-  const isMember = membership?.status === 'active'
+  const { isCommissioner, isMember } = viewerAccess(
+    league.commissioner_id,
+    userId,
+    membership,
+  )
 
   if (!isCommissioner && !isMember) return null
 
@@ -214,7 +233,7 @@ export async function loadLeagueContext(
     createdAt: new Date(league.created_at),
     commissionerId: league.commissioner_id,
     commissionerEmail: identities.get(league.commissioner_id)?.email ?? null,
-    viewerRole: membership?.role ?? null,
+    viewerRole: isMember ? (membership?.role ?? null) : null,
     isCommissioner,
     isMember,
   }
