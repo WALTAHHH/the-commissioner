@@ -26,6 +26,7 @@ stubModule('../utils/supabase/server', {
     auth: { getUser: async () => ({ data: { user: currentUser }, error: null }) },
   }),
 })
+stubModule('./email', { sendEmail: async () => ({ id: 'x' }) })
 stubModule('next/cache', { revalidatePath: () => undefined })
 stubModule('next/headers', {
   headers: async () => new Map<string, string>(),
@@ -34,6 +35,8 @@ stubModule('next/headers', {
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { setMemberRole, removeLeagueMember } = require('../../app/actions/members') as typeof import('../../app/actions/members')
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { createObligation } = require('../../app/actions/finances') as typeof import('../../app/actions/finances')
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { capabilities, authorize } = require('./auth/authorize') as typeof import('./auth/authorize')
 
@@ -149,6 +152,18 @@ async function main() {
     assert.equal(await authorize({ userId: tr.id, leagueId: L, action: 'setPaymentInstructions' }), false)
     assert.equal(await authorize({ userId: t.co.id, leagueId: L, action: 'importIntegrationHistory' }), false)
     assert.equal(await authorize({ userId: t.commissioner.id, leagueId: L, action: 'importIntegrationHistory' }), true)
+  })
+
+  await check('a treasurer cannot write payment instructions onto a charge', async () => {
+    const t = setup()
+    const tr = { id: fakeId() }
+    fake.seed('league_members', { league_id: t.league.id, user_id: tr.id, role: 'treasurer', status: 'active' })
+    currentUser = tr
+    const r = await createObligation(t.league.id as string, {
+      memberId: t.patRow.id as string, amount: 50, description: 'Dues',
+      paymentInstructions: 'Venmo @not-the-league',
+    })
+    assert.match(r.error ?? '', /Only the commissioner can set payment instructions/)
   })
 
   await check('removing a member resets their role, so rejoining does not restore it', async () => {

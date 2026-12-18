@@ -5,7 +5,7 @@ As of 2026-12-18.
 ## Built
 - Phase 0 (discovery) and Phase 1 (commissioner MVP) are built.
 - Sign-up, sign-in, leagues, multi-league switcher, invite links, members and roles, placeholder members.
-- Helper roles (decision 013): the commissioner sets a member to co-commissioner, treasurer, member or guest on the Members page. A treasurer handles dues, payments, prizes and reminders; a co-commissioner does that plus rules, votes, disputes, history, announcements and key dates. Members, roles, settings, rollover, integrations and hall of fame sharing stay with the commissioner.
+- Helper roles (decision 013): the commissioner sets a member to co-commissioner, treasurer, member or guest on the Members page. A treasurer handles dues, payments, prizes and reminders; a co-commissioner does that plus rules, votes, disputes, history, announcements and key dates. Members, roles, settings, payment instructions, rollover, integrations and hall of fame sharing stay with the commissioner. Needs `drizzle/0023` (a rejoining member comes back as a plain member).
 - Rules with versions, governance (polls, votes, decisions, disputes), announcements, activity feed, league search.
 - Rulebook page (`/leagues/[id]/rulebook`): numbered contents, a link anchor on every rule, Copy link, and print styles for a clean handout or PDF. Members only.
 - Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
@@ -22,7 +22,7 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 22 plain `tsx` scripts, 236 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 11. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
+- `npm test`: 22 plain `tsx` scripts, 237 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 12. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.
@@ -31,7 +31,7 @@ As of 2026-12-18.
 ## Constraints
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 25 SQL files in `drizzle/`; `0003` and `0008` are used twice; 13 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0022`).
+- Matt applies migrations by hand. 26 SQL files in `drizzle/`; `0003` and `0008` are used twice; 14 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0023`).
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
 - Rule change votes need `drizzle/0020`. Until it is applied, the start form says so and everything else works as before.
 - The public hall of fame needs `drizzle/0022`. Until it is applied, the share card says so.
