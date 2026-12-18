@@ -31,7 +31,10 @@ ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
 -- Explicit privileges so behaviour does not depend on the project's default
 -- privilege era. No SELECT for anon/authenticated (reads are server only);
 -- RLS below lets only the league's commissioner write.
-REVOKE SELECT ON public.invitations FROM anon, authenticated;
+-- anon keeps nothing; authenticated keeps only the three writes (drizzle/0018).
+REVOKE ALL ON public.invitations FROM anon;
+REVOKE SELECT, TRUNCATE, REFERENCES, TRIGGER ON public.invitations FROM authenticated;
+REVOKE MAINTAIN ON public.invitations FROM authenticated; -- Postgres 17+
 GRANT INSERT, UPDATE, DELETE ON public.invitations TO authenticated;
 
 -- ---------- read: server only ----------

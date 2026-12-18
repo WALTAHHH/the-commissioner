@@ -53,10 +53,9 @@ AS $$
   );
 $$;
 
--- Never callable from anon (unauthenticated PostgREST must not probe
--- rosters); authenticated only.
-REVOKE EXECUTE ON FUNCTION public.is_league_member(uuid) FROM anon;
-REVOKE EXECUTE ON FUNCTION public.is_league_commissioner(uuid) FROM anon;
+-- Authenticated only: not PUBLIC, not anon (see drizzle/0018).
+REVOKE EXECUTE ON FUNCTION public.is_league_member(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.is_league_commissioner(uuid) FROM PUBLIC, anon;
 GRANT  EXECUTE ON FUNCTION public.is_league_member(uuid) TO authenticated;
 GRANT  EXECUTE ON FUNCTION public.is_league_commissioner(uuid) TO authenticated;
 
