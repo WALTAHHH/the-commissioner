@@ -6,21 +6,21 @@ As of 2026-12-18.
 - Phase 0 (discovery) and Phase 1 (commissioner MVP) are built.
 - Sign-up, sign-in, leagues, multi-league switcher, invite links, members and roles, placeholder members.
 - Rules with versions, governance (polls, votes, decisions, disputes), announcements, activity feed, league search.
-- Finances: obligations, payments, prizes, payment instructions, and a commissioner button that emails due reminders.
+- Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
 - History: seasons, records, awards, recaps, season rollover.
 - Member profile: obligations, awards, votes, activity.
 - Phase 2 (integrations) in part: Sleeper and ESPN import, team matching, provider roles shown in the UI.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 9 scripts, 93 checks, all pass. Mutation checks on 2026-12-14: changing one invitation error mapping, or any of 5 rules in `authorize.ts`, makes the suite fail.
+- `npm test`: 10 plain `tsx` scripts, 106 checks, all pass (2026-12-18). The dues summary script has 13 checks.
 - `src/lib/invitation-redeem.test.ts` runs the real redeem action against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). It covers placeholder-linked invites on both the database-function path (merge) and the fallback path (claim in place).
-- `npm run typecheck` and `npm run build` pass (build lists 41 routes).
+- `npm run typecheck` and `npm run build` pass (build lists 42 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
 
 ## Constraints
-- Public repo. `main` has no branch protection or ruleset yet.
+- Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
 - Matt applies migrations by hand. 20 SQL files in `drizzle/`; `0003` and `0008` are used twice; 8 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0017`).
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.

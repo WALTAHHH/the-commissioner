@@ -37,10 +37,10 @@ export default async function AppShell({
   const userEmail = authUser.email ?? ''
 
   return (
-    <div className="flex min-h-screen bg-background font-sans">
+    <div className="flex min-h-screen flex-col bg-background font-sans md:flex-row">
       <AppNav leagues={navLeagues} userEmail={userEmail} />
       <div className="flex flex-1 flex-col min-w-0">
-        <main className="w-full flex-1 px-8 py-8">
+        <main className="w-full flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {children}
         </main>
         <footer className="border-t border-border px-4 py-5 text-center text-xs text-muted-foreground">
