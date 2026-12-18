@@ -21,6 +21,7 @@
  * returned to any view type or page, and never written to the activity feed.
  */
 import { revalidatePath } from 'next/cache'
+import { encryptCookieColumns } from '@/src/lib/integrations/espn/cookie-crypto'
 import { db } from '@/src/lib/db'
 import { createClient } from '@/src/utils/supabase/server'
 import { loadLeagueContext } from '@/src/lib/dashboard'
@@ -442,10 +443,8 @@ export async function connectESPN(
   }
 
   // Written once here so both paths store exactly the same cookie columns.
-  const cookieColumns = {
-    espn_s2: cookies.cookies?.espnS2 ?? null,
-    swid: cookies.cookies?.swid ?? null,
-  }
+  // Encrypted at rest when ESPN_COOKIE_KEY is set (cookie-crypto.ts).
+  const cookieColumns = encryptCookieColumns(cookies.cookies)
 
   if (existing) {
     const row = existing as { id: string; status: string; external_league_id: string }
@@ -605,8 +604,7 @@ export async function updateESPNCookies(
   const { error: updateError } = await db
     .from('integration_connections')
     .update({
-      espn_s2: resolved.cookies.espnS2,
-      swid: resolved.cookies.swid,
+      ...encryptCookieColumns(resolved.cookies),
       season_year: verified.league.seasonYear,
       status: 'active',
     })
