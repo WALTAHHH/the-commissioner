@@ -13,6 +13,8 @@ import type { LeagueAwardRow, SeasonRecordRow } from '@/src/db/rows'
 import { Trophy, Award, FileText, Plus } from 'lucide-react'
 import { getProviderConnection } from '@/src/lib/integrations/connections'
 import ImportESPNButton from './import-espn-button'
+import HallOfFameShare from './hall-of-fame-share'
+import { loadHallOfFameSharing } from '@/src/lib/hall-of-fame'
 
 export const dynamic = 'force-dynamic'
 // The ESPN import action runs from this page: one ESPN request per season.
@@ -63,10 +65,11 @@ export default async function LeagueHistoryPage({
   if (!ctx) notFound()
 
   // Name map resolves champion/runner-up/award member ids to display names.
-  const [seasons, names, espn] = await Promise.all([
+  const [seasons, names, espn, sharing] = await Promise.all([
     loadHistorySeasons(id),
     import('@/src/lib/history').then((m) => m.loadMemberNameMap(id)),
     ctx.isCommissioner ? getProviderConnection(id, 'espn') : Promise.resolve(null),
+    ctx.isCommissioner ? loadHallOfFameSharing(id) : Promise.resolve(null),
   ])
   const canImportESPN = ctx.isCommissioner && espn?.status === 'active'
   const view = seasons ?? []
@@ -96,6 +99,14 @@ export default async function LeagueHistoryPage({
           </div>
         )}
       </div>
+
+      {sharing && sharing.status !== 'error' && (
+        <HallOfFameShare
+          leagueId={id}
+          initialToken={sharing.status === 'on' ? sharing.token : null}
+          needsUpdate={sharing.status === 'missing'}
+        />
+      )}
 
       {/* Empty state */}
       {view.length === 0 && (

@@ -24,6 +24,8 @@ export const leagues = pgTable('leagues', {
   financialVisibility: text('financial_visibility'),
   paymentInstructions: text('payment_instructions'),
   currency: text('currency').default('USD'),
+  /** Public hall of fame link token; NULL while sharing is off (migration 0022). */
+  hallOfFameToken: text('hall_of_fame_token'),
 }, (table) => [
   uniqueIndex('leagues_slug_idx').on(table.slug),
 ]);
