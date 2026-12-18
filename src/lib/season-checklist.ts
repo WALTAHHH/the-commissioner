@@ -14,6 +14,8 @@ export type SeasonChecklistFacts = {
   seasonYear: number
   /** A season before this one exists, so there is one to wrap up. */
   hasPreviousSeason: boolean
+  /** The latest season year before this one (seasonYear - 1 when none is recorded). */
+  previousSeasonYear?: number
   /** The previous season has a season record (champion and standings). */
   previousSeasonRecorded: boolean
   /** Obligations created since this season started. */
@@ -55,13 +57,14 @@ export function buildSeasonChecklist(f: SeasonChecklistFacts): SeasonChecklist {
   const items: SeasonChecklistItem[] = []
 
   if (f.hasPreviousSeason) {
+    const prev = f.previousSeasonYear ?? f.seasonYear - 1
     items.push({
       key: 'wrap-up',
-      label: `Record the ${f.seasonYear - 1} champion`,
+      label: `Record the ${prev} champion`,
       done: f.previousSeasonRecorded,
       detail: f.previousSeasonRecorded
-        ? `${f.seasonYear - 1} is in the history book.`
-        : `${f.seasonYear - 1} has no season record yet.`,
+        ? `${prev} is in the history book.`
+        : `${prev} has no season record yet.`,
       href: f.previousSeasonRecorded ? `${base}/history` : `${base}/history/new`,
       action: f.previousSeasonRecorded ? 'View history' : 'Add record',
     })
@@ -149,7 +152,9 @@ export function buildSeasonChecklist(f: SeasonChecklistFacts): SeasonChecklist {
 
 /**
  * Counts the facts for one league. The season starts when its
- * `league_seasons` row was created, or when the league was, if it has none.
+ * `league_seasons` row was created (for a rolled-over league, the moment of
+ * the rollover), or when the league was, if it has none. Dues and
+ * announcements made before the rollover count toward the old season.
  * Returns null when a query fails, so the page leaves the card out.
  */
 export async function loadSeasonChecklist(
@@ -168,12 +173,14 @@ export async function loadSeasonChecklist(
   const seasonRows = (seasons.data ?? []) as { season_year: number; created_at: string }[]
   const thisSeason = seasonRows.find((s) => s.season_year === seasonYear)
   const since = thisSeason?.created_at ?? leagueRow.created_at
-  const hasPreviousSeason = seasonRows.some((s) => s.season_year < seasonYear)
+  const earlier = seasonRows.map((s) => s.season_year).filter((y) => y < seasonYear)
+  const hasPreviousSeason = earlier.length > 0
+  const previousSeasonYear = hasPreviousSeason ? Math.max(...earlier) : seasonYear - 1
 
   const count = { count: 'exact' as const, head: true }
   const [record, obligations, prizes, rules, members, placeholders, announcements] =
     await Promise.all([
-      db.from('season_records').select('id', count).eq('league_id', leagueId).eq('season_year', seasonYear - 1),
+      db.from('season_records').select('id', count).eq('league_id', leagueId).eq('season_year', previousSeasonYear),
       db.from('financial_obligations').select('id', count).eq('league_id', leagueId).is('deleted_at', null).gte('created_at', since),
       db.from('prize_structure').select('id', count).eq('league_id', leagueId).eq('season_year', seasonYear),
       db.from('rules').select('id', count).eq('league_id', leagueId).is('deleted_at', null),
@@ -192,6 +199,7 @@ export async function loadSeasonChecklist(
     leagueId,
     seasonYear,
     hasPreviousSeason,
+    previousSeasonYear,
     previousSeasonRecorded: (record.count ?? 0) > 0,
     obligationsThisSeason: obligations.count ?? 0,
     hasPaymentInstructions: Boolean(leagueRow.payment_instructions?.trim()),

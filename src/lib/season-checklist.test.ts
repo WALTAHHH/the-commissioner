@@ -70,6 +70,10 @@ check('the wrap-up item names last season and links to the new-record form', () 
   assert.equal(item(ready, 'wrap-up').href, '/leagues/L1/history')
 })
 
+check('a skipped year names the latest earlier season, not seasonYear - 1', () => {
+  assert.equal(item({ ...fresh, previousSeasonYear: 2025 }, 'wrap-up').label, 'Record the 2025 champion')
+})
+
 check('an unclaimed placeholder keeps the roster open', () => {
   const i = item({ ...ready, unclaimedPlaceholders: 2 }, 'roster')
   assert.equal(i.done, false)
