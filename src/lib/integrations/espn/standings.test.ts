@@ -68,7 +68,8 @@ check('falls back to win percentage, then points for, without seeds', () => {
 
 check('duplicate seeds are not trusted', () => {
   const view = parseESPNStandings(
-    snapshot([team(1, 'Alpha', 10, 4, 0, 1500, 1400, 1), team(2, 'Bravo', 4, 10, 0, 1600, 1300, 1)]),
+    // Bravo first in the input, so a seed-only sort would keep it on top.
+    snapshot([team(2, 'Bravo', 4, 10, 0, 1600, 1300, 1), team(1, 'Alpha', 10, 4, 0, 1500, 1400, 1)]),
   )
   assert.ok(view)
   assert.equal(view.standings[0].teamName, 'Alpha')
