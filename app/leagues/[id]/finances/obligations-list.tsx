@@ -64,7 +64,7 @@ export default function ObligationsList({
       } else if (result.limited === 'cooldown') {
         outcome = { tone: 'warn', message: 'Already reminded in the last 24 hours.' }
       } else if (result.limited === 'league_cap') {
-        outcome = { tone: 'warn', message: 'Daily reminder limit reached for this league. Try tomorrow.' }
+        outcome = { tone: 'warn', message: 'Reminder limit reached for this league. Try again later.' }
       } else if (result.sent > 0) {
         outcome = { tone: 'ok', message: 'Reminder sent.' }
       } else if (result.skipped > 0) {
