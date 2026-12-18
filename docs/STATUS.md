@@ -10,10 +10,11 @@ As of 2026-12-18.
 - History: seasons, records, awards, recaps, season rollover.
 - Member profile: obligations, awards, votes, activity.
 - Phase 2 (integrations) in part: Sleeper and ESPN import, team matching, provider roles shown in the UI.
+- League dashboard shows ESPN standings and the current week's games, read from the last successful ESPN sync (no live ESPN call on page view).
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 11 plain `tsx` scripts, 120 checks, all pass (2026-12-18). The dues summary script has 13 checks.
+- `npm test`: 12 plain `tsx` scripts, 128 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8.
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 42 routes).
 - `npm run lint`: not set up.
