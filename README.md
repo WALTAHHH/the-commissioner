@@ -55,6 +55,14 @@ ESPN_COOKIE_KEY=  # 32 random bytes, base64: openssl rand -base64 32
 
 Server only. Without it, ESPN cookies are stored unencrypted and a warning is logged. Changing or losing it makes stored cookies unreadable; the commissioner then re-enters them from the league's integrations page.
 
+For the daily integrations sync (`app/api/cron/sync-integrations`, scheduled in `vercel.json`):
+
+```
+CRON_SECRET=  # at least 16 characters: openssl rand -hex 32
+```
+
+Server only. Vercel Cron sends it as a bearer token. Without it the route refuses every call, so no automatic sync runs.
+
 ### Install Dependencies
 
 ```bash

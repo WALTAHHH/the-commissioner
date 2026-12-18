@@ -26,6 +26,8 @@ import type {
 
 const ESPN_BASE_URL = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl';
 const DEFAULT_TIMEOUT_MS = 10_000;
+/** First season ESPN serves from `/seasons/{year}`; older ones need `leagueHistory`. */
+const ESPN_SEASONS_ENDPOINT_FROM = 2018;
 const MAX_ATTEMPTS = 3;
 const NETWORK_BACKOFF_MS = 500;
 const MAX_RETRY_AFTER_MS = 30_000;
@@ -219,6 +221,38 @@ export class ESPNAdapter {
       views: ['mDraftDetail', 'mTeam', 'mRoster'],
     });
     return normalizeDraft(payload);
+  }
+
+  /**
+   * Seasons before `seasonYear` that ESPN lists for this league
+   * (`status.previousSeasons`). Empty when ESPN sends none.
+   */
+  async getPreviousSeasons(leagueId: number, seasonYear: number): Promise<number[]> {
+    const payload = await this.getLeaguePayload(leagueId, seasonYear, {
+      views: ['mSettings'],
+    });
+    const status = payload.status ?? {};
+    const list = Array.isArray(status.previousSeasons) ? status.previousSeasons : [];
+    return list.filter((y): y is number => typeof y === 'number' && Number.isInteger(y));
+  }
+
+  /**
+   * Teams (with final ranks) and members for one season. ESPN serves 2018
+   * and later from the seasons endpoint; older seasons only from
+   * `leagueHistory`, which wraps the same payload in an array. The
+   * leagueHistory path follows the community reference and is unverified
+   * against a live league.
+   */
+  async getSeasonTeams(leagueId: number, seasonYear: number): Promise<RawESPNLeaguePayload> {
+    if (seasonYear >= ESPN_SEASONS_ENDPOINT_FROM) {
+      return this.getLeaguePayload(leagueId, seasonYear, { views: ['mTeam'] });
+    }
+    const search = new URLSearchParams({ seasonId: String(seasonYear), view: 'mTeam' });
+    const url = `${this.baseUrl}/leagueHistory/${leagueId}?${search.toString()}`;
+    const payload = await this.requestJson<RawESPNLeaguePayload[] | RawESPNLeaguePayload>(url);
+    const first = Array.isArray(payload) ? payload[0] : payload;
+    if (!first) throw new ESPNNotFoundError(`No ESPN history for season ${seasonYear}: ${url}`);
+    return first;
   }
 
   /** GET the league endpoint with the requested `view` params, parsed. */

@@ -11,8 +11,12 @@ import {
 import MarkdownBody from '@/src/components/markdown-body'
 import type { LeagueAwardRow, SeasonRecordRow } from '@/src/db/rows'
 import { Trophy, Award, FileText, Plus } from 'lucide-react'
+import { getProviderConnection } from '@/src/lib/integrations/connections'
+import ImportESPNButton from './import-espn-button'
 
 export const dynamic = 'force-dynamic'
+// The ESPN import action runs from this page: one ESPN request per season.
+export const maxDuration = 60
 
 /**
  * History hub: champions, awards, season recaps, newest season first.
@@ -59,10 +63,12 @@ export default async function LeagueHistoryPage({
   if (!ctx) notFound()
 
   // Name map resolves champion/runner-up/award member ids to display names.
-  const [seasons, names] = await Promise.all([
+  const [seasons, names, espn] = await Promise.all([
     loadHistorySeasons(id),
     import('@/src/lib/history').then((m) => m.loadMemberNameMap(id)),
+    ctx.isCommissioner ? getProviderConnection(id, 'espn') : Promise.resolve(null),
   ])
+  const canImportESPN = ctx.isCommissioner && espn?.status === 'active'
   const view = seasons ?? []
 
   return (
@@ -78,13 +84,16 @@ export default async function LeagueHistoryPage({
           </p>
         </div>
         {ctx.isCommissioner && (
-          <Link
-            href={`/leagues/${id}/history/new`}
-            className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add season record
-          </Link>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-start">
+            {canImportESPN && <ImportESPNButton leagueId={id} />}
+            <Link
+              href={`/leagues/${id}/history/new`}
+              className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add season record
+            </Link>
+          </div>
         )}
       </div>
 
