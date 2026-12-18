@@ -85,6 +85,7 @@ export function decryptCookie(
   if (parts.length !== 3) return null
   try {
     const [iv, tag, ciphertext] = parts.map((p) => Buffer.from(p, 'base64url'))
+    if (iv.length !== 12 || tag.length !== 16) return null
     const decipher = createDecipheriv('aes-256-gcm', key, iv)
     decipher.setAAD(Buffer.from(column))
     decipher.setAuthTag(tag)

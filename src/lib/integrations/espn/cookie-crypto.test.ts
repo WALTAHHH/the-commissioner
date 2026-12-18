@@ -61,6 +61,9 @@ check('wrong key, no key, swapped column or tampering returns null', () => {
   parts[4] = ct.toString('base64url')
   assert.equal(decryptCookie(parts.join(':'), 'swid', key), null)
   assert.equal(decryptCookie('enc:v1:onlytwo:parts', 'swid', key), null)
+  const shortTag = enc.split(':')
+  shortTag[3] = shortTag[3].slice(0, 8)
+  assert.equal(decryptCookie(shortTag.join(':'), 'swid', key), null)
 })
 
 check('legacy bare values still read, with or without a key', () => {

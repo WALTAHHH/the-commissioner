@@ -8,8 +8,8 @@ import { db } from '@/src/lib/db'
 import {
   cookieKey,
   cookiesNeedUpgrade,
-  decryptCookieColumns,
-  encryptCookieColumns,
+  encryptCookie,
+  isEncryptedCookie,
 } from './cookie-crypto'
 
 export async function upgradeStoredCookies(
@@ -19,7 +19,15 @@ export async function upgradeStoredCookies(
   const key = cookieKey()
   if (!cookiesNeedUpgrade(row, key)) return
   try {
-    const next = encryptCookieColumns(decryptCookieColumns(row, key), key)
+    // Only bare columns are rewritten. An encrypted column is left exactly as
+    // stored, even one this key cannot read.
+    const next: { espn_s2?: string | null; swid?: string | null } = {}
+    for (const column of ['espn_s2', 'swid'] as const) {
+      const value = row[column]
+      if (typeof value === 'string' && value !== '' && !isEncryptedCookie(value)) {
+        next[column] = encryptCookie(value, column, key)
+      }
+    }
     let query = db.from('integration_connections').update(next).eq('id', connectionId)
     // Only replace the values that were read, never a newer save.
     query = typeof row.espn_s2 === 'string' ? query.eq('espn_s2', row.espn_s2) : query.is('espn_s2', null)
