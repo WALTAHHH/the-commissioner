@@ -38,6 +38,11 @@ import { dudeReminderEmail } from '@/src/lib/email-templates'
 import { fetchIdentities } from '@/src/lib/dashboard'
 import { displayName } from '@/src/lib/display'
 import { selectRowsWithColumnFallback } from '@/src/lib/placeholder'
+import {
+  REMINDER_COOLDOWN_HOURS,
+  REMINDER_LEAGUE_DAILY_CAP,
+  reminderGate,
+} from '@/src/lib/reminder-limits'
 import type { PrizeScope, PrizeType } from '@/src/db/schema/finances'
 import type {
   FinancialObligationRow,
@@ -1596,6 +1601,8 @@ export interface SendDueRemindersResult {
   skipped: number
   /** Obligations whose send failed — logged here, never thrown to the caller. */
   failed: number
+  /** Not sent because of the reminder limits (src/lib/reminder-limits.ts). */
+  limited?: 'cooldown' | 'league_cap'
   error?: string
 }
 
@@ -1619,9 +1626,10 @@ const NO_INSTRUCTIONS = 'Contact the commissioner for payment details.'
  * `leagues.commissioner_id` source of truth via `requireCommissioner`).
  *
  * @param leagueId uuid of the league
- * @param obligationId optional — when given, remind only that obligation
- *   (its league is re-read from the row, never trusted from the caller);
- *   otherwise remind every unpaid, non-deleted obligation in the league.
+ * @param obligationId the one obligation to remind (its league is re-read
+ *   from the row, never trusted from the caller). One call sends at most one
+ *   email, and reminder-limits.ts caps how often (per obligation and per
+ *   league), counted from `dues_reminder_sent` activity events.
  *
  * Unpaid = the sum of the obligation's 'received' payments is less than the
  * obligation amount (the same outstanding-balance rule the UI shows).
@@ -1631,7 +1639,7 @@ const NO_INSTRUCTIONS = 'Contact the commissioner for payment details.'
  */
 export async function sendDueReminders(
   leagueId: string,
-  obligationId?: string,
+  obligationId: string,
 ): Promise<SendDueRemindersResult> {
   const EMPTY = { sent: 0, skipped: 0, failed: 0 }
   const user = await requireUser()
@@ -1641,7 +1649,7 @@ export async function sendDueReminders(
   if (!isUuid(leagueId)) {
     return { ...EMPTY, error: 'Invalid league ID.' }
   }
-  if (obligationId !== undefined && !isUuid(obligationId)) {
+  if (!isUuid(obligationId)) {
     return { ...EMPTY, error: 'Invalid obligation ID.' }
   }
 
@@ -1660,34 +1668,44 @@ export async function sendDueReminders(
   }
   const leagueName = (leagueData as unknown as { name: string }).name
 
-  // --- Target obligations ----------------------------------------------------
-  let rows: FinancialObligationRow[]
-  if (obligationId !== undefined) {
-    const { data, error } = await db
-      .from('financial_obligations')
-      .select('*')
-      .eq('id', obligationId)
-      .is('deleted_at', null)
-      .maybeSingle()
-    if (error || !data) {
-      return { ...EMPTY, error: 'Obligation not found.' }
-    }
-    const row = data as unknown as FinancialObligationRow
-    if (row.league_id !== leagueId) {
-      return { ...EMPTY, error: 'Obligation not found in this league.' }
-    }
-    rows = [row]
-  } else {
-    const { data, error } = await db
-      .from('financial_obligations')
-      .select('*')
-      .eq('league_id', leagueId)
-      .is('deleted_at', null)
-    if (error) {
-      console.error('sendDueReminders obligations error:', error)
-      return { ...EMPTY, error: 'Failed to load obligations.' }
-    }
-    rows = (data ?? []) as unknown as FinancialObligationRow[]
+  // --- Target obligation -----------------------------------------------------
+  const { data: obligationData, error: obligationError } = await db
+    .from('financial_obligations')
+    .select('*')
+    .eq('id', obligationId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (obligationError || !obligationData) {
+    return { ...EMPTY, error: 'Obligation not found.' }
+  }
+  const obligation = obligationData as unknown as FinancialObligationRow
+  if (obligation.league_id !== leagueId) {
+    return { ...EMPTY, error: 'Obligation not found in this league.' }
+  }
+  const rows: FinancialObligationRow[] = [obligation]
+
+  // --- Limits ------------------------------------------------------------------
+  // Fails closed: if the recent sends cannot be counted, nothing is sent.
+  const since = new Date(
+    Date.now() - REMINDER_COOLDOWN_HOURS * 60 * 60 * 1000,
+  ).toISOString()
+  const { data: recentData, error: recentError } = await db
+    .from('activity_events')
+    .select('metadata')
+    .eq('league_id', leagueId)
+    .eq('event_type', 'dues_reminder_sent')
+    .gte('created_at', since)
+    .limit(REMINDER_LEAGUE_DAILY_CAP + 1)
+  if (recentError) {
+    console.error('sendDueReminders recent-sends error:', recentError.code)
+    return { ...EMPTY, error: 'Could not check recent reminders. Try again later.' }
+  }
+  const gate = reminderGate(
+    obligationId,
+    ((recentData ?? []) as { metadata: unknown }[]).map((r) => r.metadata),
+  )
+  if (!gate.ok) {
+    return { ...EMPTY, limited: gate.reason }
   }
 
   // Outstanding balance decides who still owes — anything fully received is done.
@@ -1791,6 +1809,14 @@ export async function sendDueReminders(
         }),
       })
       sent += 1
+      // Counts toward the limits. Generic text: the feed must not say who owes.
+      await recordActivity(
+        leagueId,
+        user.id,
+        'dues_reminder_sent',
+        'Sent a dues reminder',
+        { obligationId: target.obligationId },
+      )
     } catch (err) {
       // Best-effort: a failed reminder must never break the commissioner's
       // page. Log and move on to the next recipient.
