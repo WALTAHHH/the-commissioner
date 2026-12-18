@@ -30,6 +30,8 @@ import SleeperSyncedCard from './components/integrations-section'
 import { getSleeperDisplayData } from '@/src/lib/integrations/sleeper/mapping'
 import ESPNStandingsCard from './components/espn-standings-card'
 import { getESPNStandingsData } from '@/src/lib/integrations/espn/standings-data'
+import SeasonChecklistCard from './components/season-checklist-card'
+import { loadSeasonChecklist } from '@/src/lib/season-checklist'
 
 export const dynamic = 'force-dynamic'
 
@@ -75,9 +77,11 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   // Optional/additive: null renders the plain placeholder (graceful degrade).
   // Dashboard only shows league-level summary; member matching runs on the
   // members page with the full roster, so no match list here.
-  const [sleeper, espnStandings] = await Promise.all([
+  // The season checklist is commissioner-only; members never load it.
+  const [sleeper, espnStandings, seasonChecklist] = await Promise.all([
     getSleeperDisplayData(id),
     getESPNStandingsData(id),
+    isCommissioner ? loadSeasonChecklist(id, season.seasonYear) : Promise.resolve(null),
   ])
 
   // The six commissioner quick actions (see t_1e1fa9a6). Each points at an
@@ -216,6 +220,8 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           </p>
         </div>
       </div>
+
+      {seasonChecklist && <SeasonChecklistCard checklist={seasonChecklist} />}
 
       {/* Quick actions — the six commissioner shortcuts. */}
       <div className="rounded-2xl border border-border bg-card p-8 shadow-lg">
