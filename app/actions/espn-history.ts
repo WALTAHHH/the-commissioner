@@ -27,13 +27,15 @@ export async function importESPNHistoryAction(leagueId: string): Promise<ESPNHis
   if (!allowed) return { ok: false, error: 'Only the commissioner can import history.' }
 
   const result = await importESPNHistory(leagueId, user.id)
-  if (result.ok && result.imported.length > 0) {
+  // A failed run can still have saved some seasons; log and show those too.
+  const imported = result.imported ?? []
+  if (imported.length > 0) {
     await recordActivity(
       leagueId,
       user.id,
       'season_record_created',
-      `Imported ${result.imported.length} ${result.imported.length === 1 ? 'season' : 'seasons'} from ESPN`,
-      { seasonYears: result.imported, provider: 'espn' },
+      `Imported ${imported.length} ${imported.length === 1 ? 'season' : 'seasons'} from ESPN`,
+      { seasonYears: imported, provider: 'espn' },
     )
     revalidatePath(`/leagues/${leagueId}/history`)
   }

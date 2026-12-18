@@ -26,7 +26,7 @@ export type ESPNHistorySkip = { seasonYear: number; reason: 'exists' | 'unfinish
 
 export type ESPNHistoryImportResult =
   | { ok: true; imported: number[]; skipped: ESPNHistorySkip[] }
-  | { ok: false; error: string }
+  | { ok: false; error: string; imported?: number[] }
 
 export async function importESPNHistory(
   leagueId: string,
@@ -95,8 +95,12 @@ export async function importESPNHistory(
     try {
       final = parseESPNSeasonFinal(await adapter.getSeasonTeams(espnLeagueId, seasonYear), seasonYear)
     } catch (err) {
-      if (err instanceof ESPNAuthRequiredError && imported.length === 0) {
-        return { ok: false, error: 'ESPN rejected your cookies (they may have expired). Update them on the ESPN page.' }
+      if (err instanceof ESPNAuthRequiredError) {
+        return {
+          ok: false,
+          error: 'ESPN rejected your cookies (they may have expired). Update them on the ESPN page.',
+          imported,
+        }
       }
       console.error(`importESPNHistory season ${seasonYear} failed:`, err instanceof Error ? err.name : 'unknown')
       skipped.push({ seasonYear, reason: 'unavailable' })
@@ -123,7 +127,7 @@ export async function importESPNHistory(
         continue
       }
       console.error('importESPNHistory insert failed:', insertError.code)
-      return { ok: false, error: `Saving season ${seasonYear} failed. Seasons already imported were kept.` }
+      return { ok: false, error: `Saving season ${seasonYear} failed. Seasons already imported were kept.`, imported }
     }
     imported.push(seasonYear)
   }

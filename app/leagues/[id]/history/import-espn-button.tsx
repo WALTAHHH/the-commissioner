@@ -23,6 +23,7 @@ export default function ImportESPNButton({ leagueId }: { leagueId: string }) {
 
     if (!result.ok) {
       setMessage({ kind: 'error', text: result.error })
+      if (result.imported?.length) router.refresh()
       return
     }
     setMessage({ kind: 'ok', text: summarize(result.imported, result.skipped) })

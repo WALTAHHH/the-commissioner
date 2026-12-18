@@ -15,6 +15,8 @@ import { getProviderConnection } from '@/src/lib/integrations/connections'
 import ImportESPNButton from './import-espn-button'
 
 export const dynamic = 'force-dynamic'
+// The ESPN import action runs from this page: one ESPN request per season.
+export const maxDuration = 60
 
 /**
  * History hub: champions, awards, season recaps, newest season first.
