@@ -12,20 +12,22 @@ As of 2026-12-18.
 - History: seasons, records, awards, recaps, season rollover.
 - Member profile: obligations, awards, votes, activity.
 - Phase 2 (integrations) in part: Sleeper and ESPN import, team matching, provider roles shown in the UI.
-- League dashboard shows ESPN standings and the current week's games, read from the last successful ESPN sync (no live ESPN call on page view).
+- League dashboard shows ESPN standings and the current week's games, read from the last successful ESPN sync (no live ESPN call on page view). The sync picks the week from ESPN's current matchup period, so two-week playoff rounds show their games.
+- A daily Vercel cron (12:00 UTC, `vercel.json`) syncs every active Sleeper and ESPN connection, least recently synced first, within a 45-second budget. It needs `CRON_SECRET` in Vercel and refuses every call without it.
+- History page: the commissioner can import finished ESPN seasons as season records (champion, runner-up and final standings in the notes). Seasons that already have a record are skipped. Seasons before 2018 use ESPN's `leagueHistory` endpoint, not yet checked against a live league.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 13 plain `tsx` scripts, 149 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21.
+- `npm test`: 16 plain `tsx` scripts, 171 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21.
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
-- `npm run typecheck` and `npm run build` pass (build lists 44 routes).
+- `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
 
 ## Constraints
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 23 SQL files in `drizzle/`; `0003` and `0008` are used twice; 10 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0020`).
+- Matt applies migrations by hand. 23 SQL files in `drizzle/`; `0003` and `0008` are used twice; 11 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0020`).
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
 - Rule change votes need `drizzle/0020`. Until it is applied, the start form says so and everything else works as before.
 - Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.

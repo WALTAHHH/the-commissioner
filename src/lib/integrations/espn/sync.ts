@@ -3,6 +3,7 @@ import { decryptCookieColumns } from './cookie-crypto'
 import { upgradeStoredCookies } from './cookie-store'
 import { ESPNAdapter, ESPNAuthRequiredError } from './adapter'
 import { normalizeESPNUserId } from './mapping'
+import { pickCurrentMatchupPeriod } from './matchup-period'
 import { resolveCookies, type ESPNNormalizedCookies } from './snapshot'
 
 /**
@@ -74,19 +75,23 @@ export async function syncESPNLeague(connectionId: string): Promise<string> {
     // 2. Instantiate adapter with cookies if available.
     const adapter = new ESPNAdapter(cookies ? { ...cookies } : {});
 
-    // 3. Fetch league + members + rosters in parallel. Matchups need the
-    //    league's current scoring period, so they follow the league read —
-    //    getMatchups without a period filter returns the whole season.
+    // 3. Fetch league + members + rosters in parallel. Matchups follow the
+    //    league read, which carries the status used to pick the week.
     const [league, members, rosters] = await Promise.all([
       adapter.getLeague(leagueIdNumber, seasonYear),
       adapter.getMembers(leagueIdNumber, seasonYear),
       adapter.getRosters(leagueIdNumber, seasonYear),
     ]);
-    const matchups = await adapter.getMatchups(
-      leagueIdNumber,
-      seasonYear,
+    // The whole season's games, narrowed to the current matchup period. That
+    // period can trail the scoring period in playoff rounds, so it is picked
+    // from ESPN's own status first (see matchup-period.ts).
+    const seasonMatchups = await adapter.getMatchups(leagueIdNumber, seasonYear);
+    const currentPeriod = pickCurrentMatchupPeriod(
+      league.raw.status,
       league.scoringPeriodId,
+      seasonMatchups,
     );
+    const matchups = seasonMatchups.filter((m) => m.matchupPeriodId === currentPeriod);
     // 3b. Private leagues only: ESPN's `view=fll` is the sole FFL view that
     //     carries the per-member `isLeagueManager` flag, and it is
     //     caller-scoped — ESPN resolves it from the session behind the
