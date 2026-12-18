@@ -103,7 +103,7 @@ export default async function LeaguePrizesPage({
         {ctx.isCommissioner && addPrizeLink}
       </div>
 
-      <FinancesNav leagueId={id} active="prizes" />
+      <FinancesNav leagueId={id} active="prizes" showDues={ctx.isCommissioner} />
 
       {!ctx.isCommissioner && (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">

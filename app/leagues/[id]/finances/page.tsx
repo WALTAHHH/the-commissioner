@@ -85,7 +85,7 @@ export default async function LeagueFinancesPage({
         )}
       </div>
 
-      <FinancesNav leagueId={id} active="overview" />
+      <FinancesNav leagueId={id} active="overview" showDues={ctx.isCommissioner} />
 
       {/* Summary stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
