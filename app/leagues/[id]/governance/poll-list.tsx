@@ -6,7 +6,8 @@ import {
   isPollExpired,
   type PollView,
 } from '@/src/lib/governance'
-import PollCountdown, { initialCountdownLabel } from './poll-countdown'
+import PollCountdown from './poll-countdown'
+import { initialCountdownLabel } from './poll-countdown-label'
 import {
   OutcomeBadge,
   PollStatusBadge,

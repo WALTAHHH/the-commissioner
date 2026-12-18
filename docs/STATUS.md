@@ -6,6 +6,8 @@ As of 2026-12-18.
 - Phase 0 (discovery) and Phase 1 (commissioner MVP) are built.
 - Sign-up, sign-in, leagues, multi-league switcher, invite links, members and roles, placeholder members.
 - Rules with versions, governance (polls, votes, decisions, disputes), announcements, activity feed, league search.
+- Rulebook page (`/leagues/[id]/rulebook`): numbered contents, a link anchor on every rule, Copy link, and print styles for a clean handout or PDF. Members only.
+- Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
 - Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
 - History: seasons, records, awards, recaps, season rollover.
 - Member profile: obligations, awards, votes, activity.
@@ -16,17 +18,20 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 15 plain `tsx` scripts, 150 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8.
+- `npm test`: 16 plain `tsx` scripts, 171 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21.
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
-- `npm run typecheck` and `npm run build` pass (build lists 42 routes).
+- `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-11-15).
 
 ## Constraints
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 22 SQL files in `drizzle/`; `0003` and `0008` are used twice; 10 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0019`).
+- Matt applies migrations by hand. 23 SQL files in `drizzle/`; `0003` and `0008` are used twice; 11 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0020`).
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
+- Rule change votes need `drizzle/0020`. Until it is applied, the start form says so and everything else works as before.
+- Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.
+- Rule bodies render CommonMark only: Markdown tables show as plain text (no GFM plugin).
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.
 - The Sleeper and ESPN adapter checks need live network access; cloud sessions cannot run them.
 - Resend email needs `RESEND_API_KEY` in Vercel. Without `RESEND_FROM_EMAIL` it falls back to Resend's sandbox sender, which cannot reach arbitrary recipients.
