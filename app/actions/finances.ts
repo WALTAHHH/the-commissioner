@@ -9,10 +9,8 @@
  *    `payment_instructions` is free text, never parsed, never used to
  *    initiate anything.
  *  - Every action authenticates, validates, then gates before touching rows.
- *    Most go through `authorize()`; the prize-definition actions
- *    (createPrize/awardPrize/deletePrize) gate on `requireCommissioner`
- *    instead; they were written while `authorize()` was a deny-all stub —
- *    see the helper's comment for the re-unification note.
+ *    All writes go through `authorize()`: the commissioner, a
+ *    co-commissioner or the treasurer may take them (decision 013).
  *    The service-role client bypasses RLS, so application code is the only
  *    gate (see src/lib/db.ts header).
  *  - Cross-league isolation: an obligation's `league_id` is always re-read
@@ -103,28 +101,6 @@ async function requireUser() {
   return user
 }
 
-/**
- * Commissioner-of-the-league check against the leagues row itself — the same
- * rule src/lib/dashboard.loadLeagueContext and the announcements/integrations
- * actions use. The prize-definition WRITE actions gate on this rather than
- * `authorize()` because they were written while that helper was a deny-all
- * stub. `authorize()` now has a Phase 1 table (decision 008) that also allows
- * only the commissioner (it additionally accepts an active membership with
- * role `commissioner`); these calls can move back to it like the obligation
- * actions.
- */
-async function requireCommissioner(
-  userId: string,
-  leagueId: string,
-): Promise<boolean> {
-  const { data, error } = await db
-    .from('leagues')
-    .select('commissioner_id')
-    .eq('id', leagueId)
-    .maybeSingle()
-  if (error || !data) return false
-  return (data as unknown as { commissioner_id: string }).commissioner_id === userId
-}
 
 /**
  * Load an obligation for a mutation: its league is derived from the row
@@ -483,6 +459,13 @@ export async function createObligation(
   if (!isAuthorized) {
     return { error: 'You are not authorized to create obligations in this league.' }
   }
+  // Where members send money stays with the commissioner (decision 013).
+  if (
+    valid.fields.paymentInstructions &&
+    !(await authorize({ userId: user.id, leagueId, action: 'setPaymentInstructions' }))
+  ) {
+    return { error: 'Only the commissioner can set payment instructions.' }
+  }
 
   // Target must be a membership row of THIS league.
   const missing = await filterLeagueMembers(leagueId, [memberId])
@@ -585,6 +568,13 @@ export async function createBulkObligations(
   })
   if (!isAuthorized) {
     return { error: 'You are not authorized to create obligations in this league.' }
+  }
+  // Where members send money stays with the commissioner (decision 013).
+  if (
+    valid.fields.paymentInstructions &&
+    !(await authorize({ userId: user.id, leagueId, action: 'setPaymentInstructions' }))
+  ) {
+    return { error: 'Only the commissioner can set payment instructions.' }
   }
 
   const uniqueMemberIds = Array.from(new Set(memberIds))
@@ -1177,8 +1167,8 @@ export async function deletePrizePlace(
 // instead of a place; recognitions carry no money. Winners are recorded after
 // the fact (`winner_member_id` + `awarded_at`) via `awardPrize`.
 //
-// Write actions gate on `requireCommissioner` (see the helper above), not
-// `authorize()`; both give commissioner-only. Reads gate on league membership.
+// Write actions gate on `authorize()` (money actions, decision 013). Reads
+// gate on league membership.
 
 // Value lists mirror PRIZE_TYPES / PRIZE_SCOPES in src/db/schema/finances.ts.
 // Local copies because a 'use server' module may only export async functions,
@@ -1359,7 +1349,7 @@ export async function createPrize(
     winnerMemberId = winnerId
   }
 
-  if (!(await requireCommissioner(user.id, leagueId))) {
+  if (!(await authorize({ userId: user.id, leagueId, action: 'createPrize' }))) {
     return { error: 'You are not authorized to create prizes in this league.' }
   }
 
@@ -1434,7 +1424,7 @@ export async function awardPrize(
     return { error: prize.error }
   }
 
-  if (!(await requireCommissioner(user.id, prize.league_id))) {
+  if (!(await authorize({ userId: user.id, leagueId: prize.league_id, action: 'awardPrize' }))) {
     return { error: 'You are not authorized to award prizes in this league.' }
   }
 
@@ -1528,7 +1518,7 @@ export async function deletePrize(prizeId: string): Promise<DeletePrizeResult> {
     return { error: prize.error }
   }
 
-  if (!(await requireCommissioner(user.id, prize.league_id))) {
+  if (!(await authorize({ userId: user.id, leagueId: prize.league_id, action: 'deletePrize' }))) {
     return { error: 'You are not authorized to edit prizes in this league.' }
   }
 
@@ -1623,8 +1613,8 @@ const NO_INSTRUCTIONS = 'Contact the commissioner for payment details.'
 /**
  * Send dues-reminder emails for a league's unpaid obligations.
  *
- * Commissioner-only (an outbound email is a communication act, gated on the
- * `leagues.commissioner_id` source of truth via `requireCommissioner`).
+ * Commissioner, co-commissioner or treasurer (`authorize('sendDueReminders')`,
+ * decision 013). The per-league daily limit applies whoever sends.
  *
  * @param leagueId uuid of the league
  * @param obligationId the one obligation to remind (its league is re-read
@@ -1656,7 +1646,7 @@ export async function sendDueReminders(
     return { ...EMPTY, error: 'Invalid obligation ID.' }
   }
 
-  if (!(await requireCommissioner(user.id, leagueId))) {
+  if (!(await authorize({ userId: user.id, leagueId, action: 'sendDueReminders' }))) {
     return { ...EMPTY, error: 'You are not authorized to send reminders in this league.' }
   }
 

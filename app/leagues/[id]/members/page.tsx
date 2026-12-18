@@ -5,6 +5,7 @@ import { loadLeagueContext, listDirectoryMembers } from '@/src/lib/dashboard'
 import { displayName, prettifyLabel, formatDate, pluralizeCount } from '@/src/lib/display'
 import { isUuid } from '@/src/lib/invitations'
 import RemoveMemberButton from './remove-member-button'
+import RoleSelect from './role-select'
 import InviteSlotButton from './invite-slot-button'
 import PendingBadge, { IntendedRoleSuffix } from './pending-badge'
 import RoleBadge from '@/src/components/role-badge'
@@ -303,7 +304,15 @@ export default async function LeagueMembersPage({
                     </div>
                   </div>
                   {ctx.isCommissioner && m.role !== 'commissioner' && (
-                    <div className="mt-4 flex items-start gap-3 sm:mt-0">
+                    <div className="mt-4 flex flex-wrap items-start gap-3 sm:mt-0">
+                      {!pending && (
+                        <RoleSelect
+                          leagueId={id}
+                          memberId={m.id}
+                          memberName={displayName(m)}
+                          role={m.role}
+                        />
+                      )}
                       {pending && (
                         <InviteSlotButton
                           leagueId={id}

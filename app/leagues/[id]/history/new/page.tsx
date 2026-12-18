@@ -30,7 +30,7 @@ export default async function NewSeasonRecordPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/history`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/history`)
 
   const [members, season] = await Promise.all([
     listDirectoryMembers(id),

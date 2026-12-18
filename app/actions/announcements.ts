@@ -5,8 +5,8 @@
  * members read them.
  *
  * Hard rules enforced here:
- *  - Only the league's commissioner (leagues.commissioner_id, the source of
- *    truth — same check invitations/integrations use) may create, edit, pin or delete announcements.
+ *  - The commissioner or a co-commissioner (authorize(), decision 013) may
+ *    create, edit, pin or delete announcements.
  *  - Announcements are isolated per league; mutating an announcement by id
  *    always re-reads its league_id from the DB, never from the client.
  *  - Deletes are soft (`deleted_at`); the row stays for the audit trail.
@@ -16,6 +16,7 @@
  */
 
 import { db } from '@/src/lib/db'
+import { authorize } from '@/src/lib/auth/authorize'
 import { createClient } from '@/src/utils/supabase/server'
 import { recordActivity } from '@/src/lib/activity'
 import { loadAnnouncements, loadActiveMemberId } from '@/src/lib/announcements'
@@ -40,19 +41,6 @@ async function requireUser() {
   return user
 }
 
-/** Commissioner-of-the-league check against the leagues row itself. */
-async function requireCommissioner(
-  userId: string,
-  leagueId: string,
-): Promise<boolean> {
-  const { data, error } = await db
-    .from('leagues')
-    .select('commissioner_id')
-    .eq('id', leagueId)
-    .maybeSingle()
-  if (error || !data) return false
-  return (data as unknown as { commissioner_id: string }).commissioner_id === userId
-}
 
 /**
  * Load a live (non-deleted) announcement by id. Returns null for missing or
@@ -163,8 +151,8 @@ export async function createAnnouncement(
     return { error: 'Pin flag must be a boolean.' }
   }
 
-  if (!(await requireCommissioner(user.id, leagueId))) {
-    return { error: 'Only the league commissioner can create announcements.' }
+  if (!(await authorize({ userId: user.id, leagueId: leagueId, action: 'createAnnouncement' }))) {
+    return { error: 'Only the commissioner or a co-commissioner can create announcements.' }
   }
 
   const { data, error } = await db
@@ -234,8 +222,8 @@ export async function updateAnnouncement(
     return { error: 'Announcement not found.' }
   }
 
-  if (!(await requireCommissioner(user.id, announcement.league_id))) {
-    return { error: 'Only the league commissioner can edit announcements.' }
+  if (!(await authorize({ userId: user.id, leagueId: announcement.league_id, action: 'updateAnnouncement' }))) {
+    return { error: 'Only the commissioner or a co-commissioner can edit announcements.' }
   }
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
@@ -284,8 +272,8 @@ export async function deleteAnnouncement(
     return { error: 'Announcement not found.' }
   }
 
-  if (!(await requireCommissioner(user.id, announcement.league_id))) {
-    return { error: 'Only the league commissioner can delete announcements.' }
+  if (!(await authorize({ userId: user.id, leagueId: announcement.league_id, action: 'deleteAnnouncement' }))) {
+    return { error: 'Only the commissioner or a co-commissioner can delete announcements.' }
   }
 
   const { error } = await db

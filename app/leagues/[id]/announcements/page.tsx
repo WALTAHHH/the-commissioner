@@ -62,7 +62,7 @@ export default async function LeagueAnnouncementsPage({
     <AnnouncementCard
       key={a.id}
       announcement={a}
-      isCommissioner={ctx.isCommissioner}
+      isCommissioner={ctx.canManageLeague}
     />
   )
 
@@ -86,7 +86,7 @@ export default async function LeagueAnnouncementsPage({
             )}
           </p>
         </div>
-        {ctx.isCommissioner && (
+        {ctx.canManageLeague && (
           <Link
             href={`/leagues/${id}/announcements/new`}
             className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
@@ -110,7 +110,7 @@ export default async function LeagueAnnouncementsPage({
             Broadcasts from the commissioner land here — season news,
             deadline reminders, lineup updates.
           </p>
-          {ctx.isCommissioner && (
+          {ctx.canManageLeague && (
             <Link
               href={`/leagues/${id}/announcements/new`}
               className="mt-6 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

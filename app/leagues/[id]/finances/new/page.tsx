@@ -32,7 +32,7 @@ export default async function NewObligationPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/finances`)
+  if (!ctx.canManageMoney) redirect(`/leagues/${id}/finances`)
 
   const [members, categories] = await Promise.all([
     loadMemberOptions(id),
@@ -57,6 +57,7 @@ export default async function NewObligationPage({
           displayName: m.displayName,
         }))}
         categories={categories}
+        canSetInstructions={ctx.isCommissioner}
       />
     </div>
   )

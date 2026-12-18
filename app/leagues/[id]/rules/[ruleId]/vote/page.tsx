@@ -33,7 +33,7 @@ export default async function StartRuleVotePage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/rules`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/rules`)
 
   const [rule, openVotes] = await Promise.all([loadRule(id, ruleId), loadOpenRuleVotes(id)])
   if (!rule) notFound()

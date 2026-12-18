@@ -471,7 +471,9 @@ async function joinLeague(
 
   const { error: updateError } = await db
     .from('league_members')
-    .update({ status: 'active' })
+    // Rejoining starts as a plain member: a helper role from before the
+    // removal does not come back (decision 013).
+    .update({ status: 'active', role: 'member' })
     .eq('id', existing.id)
     .eq('league_id', leagueId)
     .eq('user_id', userId)

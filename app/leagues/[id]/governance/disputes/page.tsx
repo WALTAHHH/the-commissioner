@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic'
  * is explicit and the ordering contract is stated in one place.
  *
  * Anyone in the league can raise a dispute; only the commissioner resolves
- * one. The resolve control is rendered from `ctx.isCommissioner` for layout
+ * one. The resolve control is rendered from `ctx.canManageLeague` for layout
  * only — `resolveDispute` re-checks authorization server-side regardless.
  */
 export default async function DisputesPage({
@@ -104,7 +104,7 @@ export default async function DisputesPage({
                   <DisputeCard
                     key={dispute.id}
                     dispute={dispute}
-                    canResolve={ctx.isCommissioner}
+                    canResolve={ctx.canManageLeague}
                   />
                 ))}
               </ul>

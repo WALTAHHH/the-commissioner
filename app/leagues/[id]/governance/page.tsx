@@ -74,7 +74,7 @@ export default async function LeagueGovernancePage({
             League governance — polls, binding votes, decisions and disputes
           </p>
         </div>
-        {ctx.isCommissioner && (
+        {ctx.canManageLeague && (
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/leagues/${id}/governance/polls/new`}

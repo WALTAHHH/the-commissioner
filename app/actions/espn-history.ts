@@ -23,7 +23,7 @@ export async function importESPNHistoryAction(leagueId: string): Promise<ESPNHis
   if (!user) return { ok: false, error: 'You must be signed in.' }
   if (!isUuid(leagueId)) return { ok: false, error: 'Invalid league ID.' }
 
-  const allowed = await authorize({ userId: user.id, leagueId, action: 'createSeasonRecord' })
+  const allowed = await authorize({ userId: user.id, leagueId, action: 'importIntegrationHistory' })
   if (!allowed) return { ok: false, error: 'Only the commissioner can import history.' }
 
   const result = await importESPNHistory(leagueId, user.id)

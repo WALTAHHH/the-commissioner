@@ -22,6 +22,7 @@ export const ACTIVITY_EVENT_TYPES = [
   // Membership
   'member_joined',
   'member_removed',
+  'member_role_changed',
   // Placeholder slots (migration 0010)
   'member_placeholder_created',
   'member_placeholder_claimed',

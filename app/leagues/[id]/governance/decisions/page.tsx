@@ -50,7 +50,7 @@ export default async function DecisionsPage({
             {ctx.name} · every verdict the commission has recorded, newest first
           </p>
         </div>
-        {ctx.isCommissioner && (
+        {ctx.canManageLeague && (
           <Link
             href={`/leagues/${id}/governance/decisions/new`}
             className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
@@ -68,11 +68,11 @@ export default async function DecisionsPage({
           <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium text-foreground">No decisions recorded yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {ctx.isCommissioner
+            {ctx.canManageLeague
               ? 'Record a verdict from a closed poll, or write one directly.'
               : 'When the commissioner records a verdict it will appear here.'}
           </p>
-          {ctx.isCommissioner && (
+          {ctx.canManageLeague && (
             <Link
               href={`/leagues/${id}/governance/decisions/new`}
               className="mt-6 inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

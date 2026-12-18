@@ -28,7 +28,7 @@ export default async function NewPollPage({
 
   const ctx = await loadLeagueContext(id, user.id)
   if (!ctx) notFound()
-  if (!ctx.isCommissioner) redirect(`/leagues/${id}/governance`)
+  if (!ctx.canManageLeague) redirect(`/leagues/${id}/governance`)
 
   return (
     <div className="space-y-8">

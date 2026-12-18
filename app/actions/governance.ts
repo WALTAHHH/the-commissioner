@@ -503,8 +503,13 @@ export async function closePoll(pollId: string): Promise<ClosePollResult> {
     resourceId: pollId,
   })
   if (!isAuthorized) {
-    // Also allow poll creator to close.
-    if (poll.created_by !== user.id) {
+    // Also allow the poll's creator to close it, while they are still an
+    // active, non-guest member. A creator who lost poll rights may still close
+    // their poll but not apply a rule change (decision 012); a removed one may not.
+    const creatorMayClose =
+      poll.created_by === user.id &&
+      (await authorize({ userId: user.id, leagueId: poll.league_id, action: 'castVote' }))
+    if (!creatorMayClose) {
       return { error: 'You are not authorized to close this poll.' }
     }
   }

@@ -197,7 +197,7 @@ export async function applyPassedRuleChange(
     action: 'closePoll',
     resourceId: pollId,
   })
-  if (!isAuthorized) return { error: 'Only the commissioner can apply a rule change.' }
+  if (!isAuthorized) return { error: 'Only the commissioner or a co-commissioner can apply a rule change.' }
 
   const [poll, proposal] = await Promise.all([
     loadPollDetail(pollRow.league_id, pollId, null),

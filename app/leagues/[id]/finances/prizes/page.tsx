@@ -76,13 +76,13 @@ export default async function LeaguePrizesPage({
           title={`${heading} · payouts`}
           prizes={payouts}
           leagueId={id}
-          canEdit={ctx.isCommissioner}
+          canEdit={ctx.canManageMoney}
         />
         <PrizeGroup
           title={`${heading} · recognitions`}
           prizes={recognitions}
           leagueId={id}
-          canEdit={ctx.isCommissioner}
+          canEdit={ctx.canManageMoney}
         />
       </div>
     </>
@@ -100,15 +100,15 @@ export default async function LeaguePrizesPage({
             and weekly
           </p>
         </div>
-        {ctx.isCommissioner && addPrizeLink}
+        {ctx.canManageMoney && addPrizeLink}
       </div>
 
-      <FinancesNav leagueId={id} active="prizes" showDues={ctx.isCommissioner} />
+      <FinancesNav leagueId={id} active="prizes" showDues={ctx.canManageMoney} />
 
-      {!ctx.isCommissioner && (
+      {!ctx.canManageMoney && (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Only the commissioner can add or award prizes — this is the
+          Only the commissioner, a co-commissioner or the treasurer can add or award prizes — this is the
           season&rsquo;s prize board.
         </p>
       )}
@@ -120,11 +120,11 @@ export default async function LeaguePrizesPage({
             aria-hidden="true"
           />
           <p className="mt-3 text-sm text-muted-foreground">
-            {ctx.isCommissioner
+            {ctx.canManageMoney
               ? 'No prizes defined yet. Add your first prize.'
               : 'No prizes defined yet. Check back soon.'}
           </p>
-          {ctx.isCommissioner && (
+          {ctx.canManageMoney && (
             <div className="mt-5 flex justify-center">{addPrizeLink}</div>
           )}
         </div>

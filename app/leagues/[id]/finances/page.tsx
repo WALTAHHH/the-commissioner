@@ -48,7 +48,7 @@ export default async function LeagueFinancesPage({
   // Member scope: resolve the viewer's membership row; a commissioner-but-
   // not-member (the leagues.commissioner_id source of truth) sees everything.
   let memberId: string | null = null
-  if (!ctx.isCommissioner) {
+  if (!ctx.canManageMoney) {
     memberId = await loadMembershipId(id, user.id)
     if (!memberId) notFound() // loadLeagueContext said member; keep types honest
   }
@@ -69,12 +69,12 @@ export default async function LeagueFinancesPage({
             {ctx.name}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {ctx.isCommissioner
+            {ctx.canManageMoney
               ? 'League finances — recordkeeping only, no payments move through the app'
               : 'Your league obligations'}
           </p>
         </div>
-        {ctx.isCommissioner && (
+        {ctx.canManageMoney && (
           <Link
             href={`/leagues/${id}/finances/new`}
             className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
@@ -85,7 +85,7 @@ export default async function LeagueFinancesPage({
         )}
       </div>
 
-      <FinancesNav leagueId={id} active="overview" showDues={ctx.isCommissioner} />
+      <FinancesNav leagueId={id} active="overview" showDues={ctx.canManageMoney} />
 
       {/* Summary stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -102,7 +102,7 @@ export default async function LeagueFinancesPage({
         ))}
       </div>
 
-      {!ctx.isCommissioner && (
+      {!ctx.canManageMoney && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           You are viewing your own obligations only. League-wide totals are
@@ -112,7 +112,7 @@ export default async function LeagueFinancesPage({
 
       <ObligationsList
         obligations={overview.obligations}
-        isCommissioner={ctx.isCommissioner}
+        isCommissioner={ctx.canManageMoney}
         leagueId={id}
       />
     </div>
