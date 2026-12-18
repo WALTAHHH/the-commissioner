@@ -333,3 +333,16 @@ export type UserIdentityRow = {
   name: string | null
   nickname: string | null
 }
+
+export type LeagueEventRow = {
+  id: string
+  league_id: string
+  title: string
+  kind: string
+  /** 'YYYY-MM-DD' (Postgres `date`). */
+  event_date: string
+  notes: string | null
+  created_by: string
+  created_at: string
+  deleted_at: string | null
+}

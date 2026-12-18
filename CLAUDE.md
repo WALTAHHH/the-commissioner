@@ -18,7 +18,7 @@ A commissioner-first admin app for private fantasy football leagues: setup, memb
 ## The four commands
 | Name | Command | Covers |
 |---|---|---|
-| test | `npm test` | Plain `tsx` scripts with `node:assert` (17 in `package.json`). No test runner. |
+| test | `npm test` | Plain `tsx` scripts with `node:assert` (19 in `package.json`). No test runner. |
 | lint | not set up | No ESLint config or dependency yet. |
 | typecheck | `npm run typecheck` | `tsc --noEmit` over the whole repo |
 | build | `npm run build` | `next build`. Runs without any environment variables (CI builds with none). |

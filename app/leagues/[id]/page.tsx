@@ -32,6 +32,9 @@ import ESPNStandingsCard from './components/espn-standings-card'
 import { getESPNStandingsData } from '@/src/lib/integrations/espn/standings-data'
 import SeasonChecklistCard from './components/season-checklist-card'
 import { loadSeasonChecklist } from '@/src/lib/season-checklist'
+import ComingUpCard from './components/coming-up-card'
+import { loadLeagueEvents, splitEvents } from '@/src/lib/league-events'
+import { todayIso } from '@/src/lib/dues-status'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,11 +81,15 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   // Dashboard only shows league-level summary; member matching runs on the
   // members page with the full roster, so no match list here.
   // The season checklist is commissioner-only; members never load it.
-  const [sleeper, espnStandings, seasonChecklist] = await Promise.all([
+  const [sleeper, espnStandings, seasonChecklist, leagueEvents] = await Promise.all([
     getSleeperDisplayData(id),
     getESPNStandingsData(id),
     isCommissioner ? loadSeasonChecklist(id, season.seasonYear) : Promise.resolve(null),
+    loadLeagueEvents(id),
   ])
+  const today = todayIso()
+  const comingUp =
+    leagueEvents.status === 'ok' ? splitEvents(leagueEvents.events, today).upcoming.slice(0, 3) : []
 
   // The six commissioner quick actions (see t_1e1fa9a6). Each points at an
   // existing route; "Record payment" and "View obligations" both open the
@@ -220,6 +227,8 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           </p>
         </div>
       </div>
+
+      {comingUp.length > 0 && <ComingUpCard leagueId={id} events={comingUp} today={today} />}
 
       {seasonChecklist && <SeasonChecklistCard checklist={seasonChecklist} />}
 
