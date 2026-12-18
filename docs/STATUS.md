@@ -33,7 +33,7 @@ As of 2026-12-18.
 ## Constraints
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 27 SQL files in `drizzle/`; `0003` and `0008` are used twice; 14 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0024`).
+- Matt applies migrations by hand. 27 SQL files in `drizzle/`; `0003` and `0008` are used twice; 15 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0024`).
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). The older fallback check (`legacyReminderGate` in `app/actions/finances.ts`) is still in the code and can be removed now that 0019 is live.
 - The next free migration number is `0025`.
 - Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.
