@@ -41,6 +41,7 @@ import { selectRowsWithColumnFallback } from '@/src/lib/placeholder'
 import {
   REMINDER_COOLDOWN_HOURS,
   REMINDER_LEAGUE_DAILY_CAP,
+  readReminderReservation,
   reminderGate,
 } from '@/src/lib/reminder-limits'
 import type { PrizeScope, PrizeType } from '@/src/db/schema/finances'
@@ -1629,7 +1630,9 @@ const NO_INSTRUCTIONS = 'Contact the commissioner for payment details.'
  * @param obligationId the one obligation to remind (its league is re-read
  *   from the row, never trusted from the caller). One call sends at most one
  *   email, and reminder-limits.ts caps how often (per obligation and per
- *   league), counted from `dues_reminder_sent` activity events.
+ *   league), counted from `dues_reminder_sent` activity events. The check
+ *   and the event write are one locked database call (drizzle/0019), so
+ *   concurrent calls cannot overrun the limits.
  *
  * Unpaid = the sum of the obligation's 'received' payments is less than the
  * obligation amount (the same outstanding-balance rule the UI shows).
@@ -1683,30 +1686,6 @@ export async function sendDueReminders(
     return { ...EMPTY, error: 'Obligation not found in this league.' }
   }
   const rows: FinancialObligationRow[] = [obligation]
-
-  // --- Limits ------------------------------------------------------------------
-  // Fails closed: if the recent sends cannot be counted, nothing is sent.
-  const since = new Date(
-    Date.now() - REMINDER_COOLDOWN_HOURS * 60 * 60 * 1000,
-  ).toISOString()
-  const { data: recentData, error: recentError } = await db
-    .from('activity_events')
-    .select('metadata')
-    .eq('league_id', leagueId)
-    .eq('event_type', 'dues_reminder_sent')
-    .gte('created_at', since)
-    .limit(REMINDER_LEAGUE_DAILY_CAP + 1)
-  if (recentError) {
-    console.error('sendDueReminders recent-sends error:', recentError.code)
-    return { ...EMPTY, error: 'Could not check recent reminders. Try again later.' }
-  }
-  const gate = reminderGate(
-    obligationId,
-    ((recentData ?? []) as { metadata: unknown }[]).map((r) => r.metadata),
-  )
-  if (!gate.ok) {
-    return { ...EMPTY, limited: gate.reason }
-  }
 
   // Outstanding balance decides who still owes — anything fully received is done.
   const payments = await loadPayments(rows.map((o) => o.id))
@@ -1796,6 +1775,41 @@ export async function sendDueReminders(
       )
       continue
     }
+
+    // --- Limits --------------------------------------------------------------
+    // reserve_dues_reminder (drizzle/0019) checks both limits and writes the
+    // `dues_reminder_sent` event in one locked transaction, so concurrent
+    // calls cannot both pass. Fails closed: no answer, no email.
+    const reservation = readReminderReservation(
+      await db.rpc('reserve_dues_reminder', {
+        p_league_id: leagueId,
+        p_obligation_id: target.obligationId,
+        p_actor_id: user.id,
+        p_window_hours: REMINDER_COOLDOWN_HOURS,
+        p_league_cap: REMINDER_LEAGUE_DAILY_CAP,
+      }),
+    )
+    let reservedEventId: string | null = null
+    if (reservation.kind === 'limited') {
+      return { sent, skipped, failed, limited: reservation.reason }
+    }
+    if (reservation.kind === 'error') {
+      console.error('sendDueReminders: reserve_dues_reminder failed')
+      return { sent, skipped, failed, error: 'Could not check recent reminders. Try again later.' }
+    }
+    if (reservation.kind === 'reserved') {
+      reservedEventId = reservation.eventId
+    } else {
+      // Migration 0019 not applied yet: the older read-then-write check.
+      console.error('sendDueReminders: reserve_dues_reminder missing, using the unlocked check')
+      const legacy = await legacyReminderGate(leagueId, target.obligationId)
+      if (legacy !== 'ok') {
+        return legacy === 'error'
+          ? { sent, skipped, failed, error: 'Could not check recent reminders. Try again later.' }
+          : { sent, skipped, failed, limited: legacy }
+      }
+    }
+
     try {
       await sendEmail({
         to: target.email,
@@ -1809,14 +1823,16 @@ export async function sendDueReminders(
         }),
       })
       sent += 1
-      // Counts toward the limits. Generic text: the feed must not say who owes.
-      await recordActivity(
-        leagueId,
-        user.id,
-        'dues_reminder_sent',
-        'Sent a dues reminder',
-        { obligationId: target.obligationId },
-      )
+      if (!reservedEventId) {
+        // Counts toward the limits. Generic text: the feed must not say who owes.
+        await recordActivity(
+          leagueId,
+          user.id,
+          'dues_reminder_sent',
+          'Sent a dues reminder',
+          { obligationId: target.obligationId },
+        )
+      }
     } catch (err) {
       // Best-effort: a failed reminder must never break the commissioner's
       // page. Log and move on to the next recipient.
@@ -1825,8 +1841,50 @@ export async function sendDueReminders(
         `sendDueReminders: send failed for obligation ${target.obligationId}:`,
         err,
       )
+      if (reservedEventId) {
+        // Nothing went out, so give the slot back.
+        const { error: releaseError } = await db
+          .from('activity_events')
+          .delete()
+          .eq('id', reservedEventId)
+          .eq('league_id', leagueId)
+          .eq('event_type', 'dues_reminder_sent')
+        if (releaseError) {
+          console.error('sendDueReminders: could not release reservation:', releaseError.code)
+        }
+      }
     }
   }
 
   return { sent, skipped, failed }
+}
+
+/**
+ * The limit check used before migration 0019: read recent events, then the
+ * caller writes one after sending. Not safe under concurrent calls; kept only
+ * until reserve_dues_reminder exists in the database.
+ */
+async function legacyReminderGate(
+  leagueId: string,
+  obligationId: string,
+): Promise<'ok' | 'cooldown' | 'league_cap' | 'error'> {
+  const since = new Date(
+    Date.now() - REMINDER_COOLDOWN_HOURS * 60 * 60 * 1000,
+  ).toISOString()
+  const { data, error } = await db
+    .from('activity_events')
+    .select('metadata')
+    .eq('league_id', leagueId)
+    .eq('event_type', 'dues_reminder_sent')
+    .gte('created_at', since)
+    .limit(REMINDER_LEAGUE_DAILY_CAP + 1)
+  if (error) {
+    console.error('sendDueReminders recent-sends error:', error.code)
+    return 'error'
+  }
+  const gate = reminderGate(
+    obligationId,
+    ((data ?? []) as { metadata: unknown }[]).map((r) => r.metadata),
+  )
+  return gate.ok ? 'ok' : gate.reason
 }

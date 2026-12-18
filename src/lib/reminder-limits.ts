@@ -33,3 +33,40 @@ export function reminderGate(
   }
   return { ok: true }
 }
+
+/** What `reserve_dues_reminder` (drizzle/0019) answered, read for the caller. */
+export type ReminderReservation =
+  /** A `dues_reminder_sent` event was written; delete it if the send fails. */
+  | { kind: 'reserved'; eventId: string }
+  | { kind: 'limited'; reason: 'cooldown' | 'league_cap' }
+  /** The function is not in the database yet: use the read-then-write check. */
+  | { kind: 'missing' }
+  | { kind: 'error' }
+
+/** PostgREST (PGRST202) and Postgres (42883) codes for a function that does not exist. */
+const MISSING_FUNCTION_CODES = new Set(['PGRST202', '42883'])
+
+/**
+ * @param result the `{ data, error }` of `db.rpc('reserve_dues_reminder', …)`.
+ *   Anything unexpected reads as 'error', so the caller sends nothing.
+ */
+export function readReminderReservation(result: {
+  data: unknown
+  error: { code?: string } | null
+}): ReminderReservation {
+  if (result.error) {
+    return MISSING_FUNCTION_CODES.has(result.error.code ?? '')
+      ? { kind: 'missing' }
+      : { kind: 'error' }
+  }
+  const row = Array.isArray(result.data) ? result.data[0] : result.data
+  if (!row || typeof row !== 'object') return { kind: 'error' }
+  const { status, event_id: eventId } = row as { status?: unknown; event_id?: unknown }
+  if (status === 'reserved' && typeof eventId === 'string' && eventId) {
+    return { kind: 'reserved', eventId }
+  }
+  if (status === 'cooldown' || status === 'league_cap') {
+    return { kind: 'limited', reason: status }
+  }
+  return { kind: 'error' }
+}
