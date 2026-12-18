@@ -64,6 +64,9 @@ export const ACTIVITY_EVENT_TYPES = [
   'season_record_updated',
   'award_created',
   'season_recap_upserted',
+  // Calendar (key dates, migration 0021)
+  'key_date_added',
+  'key_date_removed',
 ] as const;
 
 export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number];

@@ -9,6 +9,7 @@ As of 2026-12-18.
 - Rulebook page (`/leagues/[id]/rulebook`): numbered contents, a link anchor on every rule, Copy link, and print styles for a clean handout or PDF. Members only.
 - Rule change votes: the commissioner starts a binding Yes/No poll from a rule with new wording. Closing it with Yes passing updates the rule, adds a version and records the decision in one database call (`drizzle/0020`, decision 012).
 - Finances: obligations, payments, prizes, payment instructions, a commissioner button that emails due reminders (rate-limited), and a commissioner-only Dues page with one row per member: paid up, owes, overdue or disputed, filterable by category.
+- Key dates (`/leagues/[id]/calendar`, nav "Key dates"): the commissioner adds the draft, trade deadline, playoffs, dues deadline, meetings or other dates; every member sees them, and the home page shows the next three under "Coming up". Needs `drizzle/0021`.
 - History: seasons, records, awards, recaps, season rollover.
 - New-season checklist on the league home page, commissioner only: record last season's champion, fill the roster, share the rulebook, set dues, payment instructions and prizes, post a kickoff announcement. Items tick themselves from league data; nothing is stored (`src/lib/season-checklist.ts`).
 - Member profile: obligations, awards, votes, activity.
@@ -19,7 +20,7 @@ As of 2026-12-18.
 - Live at the-commissioner-blond.vercel.app. Vercel deploys `main`.
 
 ## Checks
-- `npm test`: 17 plain `tsx` scripts, 182 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11.
+- `npm test`: 19 plain `tsx` scripts, 204 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.
@@ -28,9 +29,10 @@ As of 2026-12-18.
 ## Constraints
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
-- Matt applies migrations by hand. 23 SQL files in `drizzle/`; `0003` and `0008` are used twice; 11 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0020`).
+- Matt applies migrations by hand. 24 SQL files in `drizzle/`; `0003` and `0008` are used twice; 12 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0021`).
 - Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). Until it is applied, the app uses the older check, which concurrent calls can overrun.
 - Rule change votes need `drizzle/0020`. Until it is applied, the start form says so and everything else works as before.
+- Key dates need `drizzle/0021`. Until it is applied, the calendar page says so and the home page leaves out "Coming up".
 - Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.
 - Rule bodies render CommonMark only: Markdown tables show as plain text (no GFM plugin).
 - Permissions are a fixed Phase 1 table in `src/lib/auth/authorize.ts` (decision 008): the commissioner may do everything, active members may read, vote and raise disputes, guests may only read. The spec's other roles act as members.

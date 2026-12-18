@@ -19,6 +19,7 @@ import {
   History,
   Megaphone,
   Search,
+  CalendarDays,
 } from 'lucide-react'
 import SignOutButton from './SignOutButton'
 import { cn } from 'cn'
@@ -198,6 +199,12 @@ export default function AppNav({ leagues, userEmail }: AppNavProps) {
       href: leagueSectionHref(leagueId, 'announcements'),
       icon: <Megaphone className="h-5 w-5" />,
       active: inLeague('announcements'),
+    },
+    {
+      label: 'Key dates',
+      href: leagueSectionHref(leagueId, 'calendar'),
+      icon: <CalendarDays className="h-5 w-5" />,
+      active: inLeague('calendar'),
     },
     {
       label: 'Rules',

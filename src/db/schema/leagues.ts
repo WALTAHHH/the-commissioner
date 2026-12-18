@@ -6,6 +6,8 @@ import {
   boolean,
   integer,
   uniqueIndex,
+  index,
+  date,
 } from 'drizzle-orm/pg-core';
 import { authUsers } from './auth';
 
@@ -40,3 +42,20 @@ export type League = typeof leagues.$inferSelect;
 export type NewLeague = typeof leagues.$inferInsert;
 export type LeagueSeason = typeof leagueSeasons.$inferSelect;
 export type NewLeagueSeason = typeof leagueSeasons.$inferInsert;
+/** Key dates (migration 0021): draft, trade deadline, playoffs and so on. */
+export const leagueEvents = pgTable('league_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  leagueId: uuid('league_id').references(() => leagues.id).notNull(),
+  title: text('title').notNull(),
+  kind: text('kind').default('other').notNull(),
+  eventDate: date('event_date').notNull(),
+  notes: text('notes'),
+  createdBy: uuid('created_by').references(() => authUsers.id).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, (table) => [
+  index('league_events_league_date_idx').on(table.leagueId, table.eventDate),
+]);
+
+export type LeagueEvent = typeof leagueEvents.$inferSelect;
+export type NewLeagueEvent = typeof leagueEvents.$inferInsert;
