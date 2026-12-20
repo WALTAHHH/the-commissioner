@@ -24,7 +24,7 @@ As of 2026-12-18.
 - Live database: Matt applied `drizzle/0019` to `0024` on 2026-12-18, and `0015` to `0018` on 2026-12-14 and 2026-12-18.
 
 ## Checks
-- `npm test`: 24 plain `tsx` scripts, 256 checks, all pass (2026-12-18). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 12, the member email scripts 8 and 11. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
+- `npm test`: 24 plain `tsx` scripts, 250 checks, all pass (2026-12-20). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 12, the member email scripts 8 and 11. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
 - `npm run typecheck` and `npm run build` pass (build lists 45 routes).
 - `npm run lint`: not set up.
@@ -34,7 +34,7 @@ As of 2026-12-18.
 - Public repo. `main` has ruleset `protect-main`: PR required, `Typecheck + build` check, squash only.
 - The runtime database client uses the service-role key and bypasses row-level security, so permission checks live in app code.
 - Matt applies migrations by hand. 27 SQL files in `drizzle/`; `0003` and `0008` are used twice; 15 files are outside the Drizzle journal (`0003_create_league_accept_invitation_functions`, `0008_history`, `0012` to `0024`).
-- Reminder limits are checked and recorded by `reserve_dues_reminder` (`drizzle/0019`, decision 010). The older fallback check (`legacyReminderGate` in `app/actions/finances.ts`) is still in the code and can be removed now that 0019 is live.
+- Reminder limits are checked and recorded only by `reserve_dues_reminder` (`drizzle/0019`, decision 010; live since 2026-12-18, grants confirmed 2026-12-20). If the function fails or is missing, no reminder is sent.
 - The next free migration number is `0025`.
 - Rules have an `is_published` flag, but nothing sets it, so every rule shows as Draft to the commissioner and the rulebook lists all rules.
 - Rule bodies render CommonMark only: Markdown tables show as plain text (no GFM plugin).

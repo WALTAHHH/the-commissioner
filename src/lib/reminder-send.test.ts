@@ -239,14 +239,12 @@ async function main() {
     assert.equal(reminderEvents().length, 0)
   })
 
-  await check('function not in the database yet: older check still limits', async () => {
+  await check('function not in the database: nothing sent', async () => {
     const { league, obligations } = setup({ rpc: 'missing' })
-    const first = await sendDueReminders(league.id as string, obligations[0].id as string)
-    assert.equal(first.sent, 1)
-    assert.equal(reminderEvents().length, 1)
-    const again = await sendDueReminders(league.id as string, obligations[0].id as string)
-    assert.equal(again.limited, 'cooldown')
-    assert.equal(sentTo.length, 1)
+    const result = await sendDueReminders(league.id as string, obligations[0].id as string)
+    assert.ok(result.error, JSON.stringify(result))
+    assert.equal(sentTo.length, 0)
+    assert.equal(reminderEvents().length, 0)
   })
 
   await check('not the commissioner: refused, nothing sent', async () => {
