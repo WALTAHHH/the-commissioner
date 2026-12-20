@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-18.
+As of 2026-12-20.
 
 ## Built
 - Phase 0 (discovery) and Phase 1 (commissioner MVP) are built.
@@ -26,7 +26,7 @@ As of 2026-12-18.
 ## Checks
 - `npm test`: 24 plain `tsx` scripts, 250 checks, all pass (2026-12-20). The dues summary script has 13 checks, the ESPN standings script 8, the rule votes script 21, the season checklist script 11, the key dates scripts 13 and 9. The hall of fame scripts have 9 and 7, the role changes script 12, the member email scripts 8 and 11. Key dates use the US Pacific date for "today" (leagues have no time zone yet).
 - `src/lib/invitation-redeem.test.ts` and `src/lib/reminder-send.test.ts` run the real redeem and reminder actions against an in-memory fake of the database client (`src/lib/testing/fake-supabase.ts`). The redeem script covers placeholder-linked invites on both paths; the reminder script covers the limits under concurrent calls.
-- `npm run typecheck` and `npm run build` pass (build lists 45 routes).
+- `npm run typecheck` and `npm run build` pass (build lists 47 routes).
 - `npm run lint`: not set up.
 - CI runs typecheck and build on PRs and `main`. Last run on `main` passed (2026-12-18, the member email merge).
 
