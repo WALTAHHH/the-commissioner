@@ -40,7 +40,6 @@ import {
   REMINDER_COOLDOWN_HOURS,
   REMINDER_LEAGUE_DAILY_CAP,
   readReminderReservation,
-  reminderGate,
 } from '@/src/lib/reminder-limits'
 import type { PrizeScope, PrizeType } from '@/src/db/schema/finances'
 import type {
@@ -1779,7 +1778,6 @@ export async function sendDueReminders(
         p_league_cap: REMINDER_LEAGUE_DAILY_CAP,
       }),
     )
-    let reservedEventId: string | null = null
     if (reservation.kind === 'limited') {
       return { sent, skipped, failed, limited: reservation.reason }
     }
@@ -1787,18 +1785,7 @@ export async function sendDueReminders(
       console.error('sendDueReminders: reserve_dues_reminder failed')
       return { sent, skipped, failed, error: 'Could not check recent reminders. Try again later.' }
     }
-    if (reservation.kind === 'reserved') {
-      reservedEventId = reservation.eventId
-    } else {
-      // Migration 0019 not applied yet: the older read-then-write check.
-      console.error('sendDueReminders: reserve_dues_reminder missing, using the unlocked check')
-      const legacy = await legacyReminderGate(leagueId, target.obligationId)
-      if (legacy !== 'ok') {
-        return legacy === 'error'
-          ? { sent, skipped, failed, error: 'Could not check recent reminders. Try again later.' }
-          : { sent, skipped, failed, limited: legacy }
-      }
-    }
+    const reservedEventId = reservation.eventId
 
     try {
       await sendEmail({
@@ -1812,17 +1799,8 @@ export async function sendDueReminders(
           paymentInstructions: target.paymentInstructions ?? NO_INSTRUCTIONS,
         }),
       })
+      // The reservation already recorded the `dues_reminder_sent` event.
       sent += 1
-      if (!reservedEventId) {
-        // Counts toward the limits. Generic text: the feed must not say who owes.
-        await recordActivity(
-          leagueId,
-          user.id,
-          'dues_reminder_sent',
-          'Sent a dues reminder',
-          { obligationId: target.obligationId },
-        )
-      }
     } catch (err) {
       // Best-effort: a failed reminder must never break the commissioner's
       // page. Log and move on to the next recipient.
@@ -1831,50 +1809,18 @@ export async function sendDueReminders(
         `sendDueReminders: send failed for obligation ${target.obligationId}:`,
         err,
       )
-      if (reservedEventId) {
-        // Nothing went out, so give the slot back.
-        const { error: releaseError } = await db
-          .from('activity_events')
-          .delete()
-          .eq('id', reservedEventId)
-          .eq('league_id', leagueId)
-          .eq('event_type', 'dues_reminder_sent')
-        if (releaseError) {
-          console.error('sendDueReminders: could not release reservation:', releaseError.code)
-        }
+      // Nothing went out, so give the slot back.
+      const { error: releaseError } = await db
+        .from('activity_events')
+        .delete()
+        .eq('id', reservedEventId)
+        .eq('league_id', leagueId)
+        .eq('event_type', 'dues_reminder_sent')
+      if (releaseError) {
+        console.error('sendDueReminders: could not release reservation:', releaseError.code)
       }
     }
   }
 
   return { sent, skipped, failed }
-}
-
-/**
- * The limit check used before migration 0019: read recent events, then the
- * caller writes one after sending. Not safe under concurrent calls; kept only
- * until reserve_dues_reminder exists in the database.
- */
-async function legacyReminderGate(
-  leagueId: string,
-  obligationId: string,
-): Promise<'ok' | 'cooldown' | 'league_cap' | 'error'> {
-  const since = new Date(
-    Date.now() - REMINDER_COOLDOWN_HOURS * 60 * 60 * 1000,
-  ).toISOString()
-  const { data, error } = await db
-    .from('activity_events')
-    .select('metadata')
-    .eq('league_id', leagueId)
-    .eq('event_type', 'dues_reminder_sent')
-    .gte('created_at', since)
-    .limit(REMINDER_LEAGUE_DAILY_CAP + 1)
-  if (error) {
-    console.error('sendDueReminders recent-sends error:', error.code)
-    return 'error'
-  }
-  const gate = reminderGate(
-    obligationId,
-    ((data ?? []) as { metadata: unknown }[]).map((r) => r.metadata),
-  )
-  return gate.ok ? 'ok' : gate.reason
 }
